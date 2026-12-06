@@ -145,6 +145,11 @@ details summary{cursor:pointer;font-weight:700;color:var(--mut)}
 .pkv>.pkg{margin:0 14px 10px}
 .pki{border-inline-start:3px solid var(--gold);padding:2px 10px;margin:8px 0}.pkit{font-size:13px;color:var(--mut)}.pki p{margin:2px 0;line-height:1.7}.pko{color:var(--mut);font-size:14px}
 .pkink{max-width:100%;max-height:160px;background:#fff;border:1px solid var(--line);border-radius:8px;margin-top:6px}
+.pkapp{position:fixed;inset:0;z-index:40;background:var(--paper);display:flex;flex-direction:column}
+.pkbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top));background:var(--folio);color:#fff;border-bottom:3px solid var(--gold)}
+.pkbar b{font-size:16px}.pkbar span{flex:1;font-size:13px;color:var(--gold2)}
+.pkapp iframe{flex:1;width:100%;border:0;background:#fff}
+.pkg p,.pki p,.pko{overflow-wrap:anywhere;word-break:break-word;white-space:normal}.pkv{max-width:100%}
 </style></head>
 <body>
 <header><div class="in"><div class="logo">ب</div><div class="grow"><h1>لوحة بطاقات التقويم</h1><p>المشتركين · الدفعات · الزيارات والتوزيع</p></div><span id="who"></span></div></header>
@@ -406,8 +411,17 @@ function peek(i){const a=ACC[i];askPhrase(async()=>{modal('<h2>'+esc(a.name||a.u
     for(const x of docs){const id=x.name.split('/').pop(),m=U(x.fields);if(m.g){gone.push({id,u:m.u});continue;}
       try{let c=m.c||'';if(m.n){const tag=String(m.h||'').replace(/[^A-Za-z0-9]/g,'');c='';for(let k=0;k<m.n;k++){const p=await fs('GET','/users/'+uid+'/parts/'+id+'_'+k+'_'+tag);if(!p)throw new Error('part');c+=U(p.fields).c;}}
         V.push(pkUnseal(c,K));}catch(e){bad++}}
-    PKD={a,V,gone,bad,wk:'all',C:await pkCards()};pkDraw();}
+    PKD={a,V,gone,bad,wk:'all',C:await pkCards(),K,uid};closeM();pkApp();}
   catch(e){fail(esc(errTxt(e)))}})}
+/* نفس شكل التطبيق بالضبط: التطبيق نفسه داخل اللوحة، يستلم شغله من هنا ويعرضه قراءة بس */
+let PKW=null;
+function pkApp(){const P=PKD;if(!P)return;pkAppClose();const o=document.createElement('div');o.id='pkApp';o.className='pkapp';
+  o.innerHTML='<div class="pkbar"><b>شغل '+esc(P.a.name||P.a.user)+'</b><span>استعراض بس، وأي تغيير ما ينحفظ</span><button class="btn" onclick="pkDraw()">ملخص الملاحظات</button><button class="btn p" onclick="pkAppClose()">إغلاق</button></div><iframe id="pkF" title="شغل الموظف"></iframe>';
+  document.body.appendChild(o);document.body.style.overflow='hidden';const f=o.querySelector('#pkF');
+  const vs={};P.V.forEach(v=>{if(v&&v.id)vs[v.id]=v});
+  PKW=e=>{if(e.source!==f.contentWindow||e.origin!==location.origin||e.data!=='peek-ready')return;f.contentWindow.postMessage({t:'peek',visits:vs,name:P.a.name||''},location.origin);};
+  window.addEventListener('message',PKW);f.src=window.PEEK_APP||new URL('../?peek=1',location.href).href;}
+function pkAppClose(){const o=document.getElementById('pkApp');if(o)o.remove();if(PKW){window.removeEventListener('message',PKW);PKW=null;}document.body.style.overflow='';}
 function pkWeek(iso){const d=new Date(String(iso||'').slice(0,10)+'T12:00:00');if(isNaN(d))return null;d.setDate(d.getDate()-d.getDay());return d.toISOString().slice(0,10)}
 function pkVisitDays(v){const s=new Set();if(v.date)s.add(v.date);(v.schedDays||[]).forEach(x=>x&&x.iso&&s.add(x.iso));((v.cards||{}).cls||[]).forEach(i=>{if(i.iso)s.add(i.iso)});return [...s].sort()}
 function pkHas(t){return !!String(t||'').trim()}
@@ -419,15 +433,98 @@ function pkDraw(){const P=PKD,today=new Date().toISOString().slice(0,10),w0=pkWe
   const L=P.V.filter(inW).sort((x,y)=>String(pkVisitDays(y).slice(-1)[0]||'').localeCompare(String(pkVisitDays(x).slice(-1)[0]||'')));
   const tot={it:0,ins:0,vis:0,ink:0,oth:0};L.forEach(v=>{const n=pkCount(v);Object.keys(tot).forEach(k=>tot[k]+=n[k])});
   const chip=(k,t)=>'<button class="pkc'+(P.wk===k?' on':'')+'" onclick="PKD.wk=\''+k+'\';pkDraw()">'+t+'</button>';
-  let h='<div class="pkhead"><h2>شغل '+esc(P.a.name||P.a.user)+'</h2><button class="btn" onclick="closeM()">إغلاق</button></div><p class="hint" style="margin-top:0">استعراض بس. ما يتغيّر شي عنده، وما يوصله تنبيه.</p>'+
+  let h='<div class="pkhead"><h2>شغل '+esc(P.a.name||P.a.user)+'</h2>'+(document.getElementById('pkApp')?'':'<button class="btn p" onclick="closeM();pkApp()">بشكل التطبيق</button>')+'<button class="btn" onclick="closeM()">إغلاق</button></div><p class="hint" style="margin-top:0">استعراض بس. ما يتغيّر شي عنده، وما يوصله تنبيه.</p>'+
     '<div class="pkchips">'+chip('all','الكل')+chip('w0','هذا الأسبوع')+chip('w1','الأسبوع اللي فات')+chip('w2','اللي قبله')+'</div>'+
     '<div class="pkstat"><span><b>'+L.length+'</b> زيارة</span><span><b>'+tot.it+'</b> ملاحظة فقرة</span><span><b>'+tot.ins+'</b> ملاحظة حصة أو بطاقة</span><span><b>'+tot.vis+'</b> ملاحظة زيارة</span><span><b>'+tot.ink+'</b> بالقلم</span>'+(tot.oth?'<span><b>'+tot.oth+'</b> شواهد أخرى</span>':'')+'</div>';
   if(P.bad)h+='<p class="err">'+P.bad+' زيارة ما قدرت أفتحها.</p>';
   if(!L.length)h+='<p class="hint">ما فيه زيارات في هالفترة.</p>';
   h+=L.map(v=>pkVisit(v,P.C)).join('');
   const del=P.V.filter(v=>v.deleted).length;if(del||P.gone.length)h+='<p class="hint" style="margin-top:14px">'+(del?del+' زيارة في المحذوفات عنده (معروضة فوق بعلامة «محذوفة»). ':'')+(P.gone.length?P.gone.length+' زيارة انحذفت نهائيًا: '+P.gone.map(g=>hdate(g.u)).join('، '):'')+'</p>';
+  h+='<div class="row mt"><button class="btn" onclick="pkLog(false)">كل النسخ والسجلات</button><button class="btn" onclick="pkRescue(false)">ملاحظات الإنقاذ</button></div>';
   modal(h);const m=document.querySelector('#scrim .modal');if(m)m.classList.add('pk');}
-function pkVisit(v,C){const n=pkCount(v),D=pkVisitDays(v),img=x=>'<img class="pkink" src="'+x+'" alt="كتابة بالقلم">';
+/* السجلات (إضافة بس) والمحذوفات وسجل الملاحظات: قراءة بس افتراضيًا. الاسترجاع يرسل طلب (معرّفات بس) والتطبيق يرجّع من بيانات الموظف نفسه */
+const PK_EV={'visit.del':'حذف زيارة','visit.purge':'حذف نهائي (مخفي)','visit.restore':'استرجاع زيارة','ins.del':'حذف حصة أو بطاقة','add.del':'حذف شاهد','merge':'دمج','merge.less':'دمج نقّص (تنبيه)','clean.own':'تنظيف تلقائي (إخفاء)','sched.apply':'وصل جدول','absorb':'دمج زيارة محلية','logout':'خروج','login':'دخول','remote.gone':'علامة حذف قديمة (تجاهلناها)','decrypt.fail':'زيارة ما انفتحت','key.mismatch':'مفتاح مختلف (وقفنا الكتابة)','old.writer':'كتابة من نسخة قديمة','app.version':'نسخة التطبيق','update.go':'قبل التحديث','update.ok':'بعد التحديث: سليم','update.less':'بعد التحديث: نقص شي (تنبيه)','update.wait':'التحديث ينتظر','snapshot':'نسخة احتياط داخلية','save.fail':'فشل الحفظ','restore':'استرجاع من اللوحة','import':'استرجاع ملف','visit.edit':'تعديل الموظف','visit.state':'حالة زيارة','ins.vanish':'حصة اختفت (ما انحسبت حذف)','purge.legacy':'حذف قديم معلّق','load.stripped':'فتح نسخة ناقصة','arch.put':'أرشيف مقفول','arch.restore':'رجوع من الأرشيف','arch.fail':'الأرشيف ما انفتح','legacy.uid':'رقم حساب ثاني للوالد','plan.del':'حذف جدول','sync.off':'الحفظ في الحساب موقف من الإدارة','sync.hold':'وقفنا الرفع (جهاز على نسخة أقدم)','rescue.export':'تصدير نسخ الإنقاذ','rescue.up':'رفع نسخ الإنقاذ','upload.block':'منعنا رفع نسخة ناقصة','upload.heal':'رجّعنا الناقص من الحساب','hist.fail':'ما انحفظت نسخة في القاعدة','moved.final':'الرفع الأخير قبل الانتقال','release.prev':'رجوع للنسخة السابقة'};
+const PK_R={sync:'رفع',merge:'دمج',prev:'قبل الكتابة فوقها',restore:'استرجاع',user:'الموظف',auto:'تلقائي',sched:'الجدول',gone:'حذف من جهاز ثاني',ownClean:'تنظيف',absorb:'دمج محلي',less:'نقص',update:'بعد التحديث',edit:'تعديل',ok:'تم',miss:'ما لقيناه',bad:'ما ضبط',err:'خطأ',sv:'',file:'ملف'};
+function pkWhen(t){t=+t||0;if(!t)return '—';try{return new Date(t).toLocaleString('ar-SA-u-ca-islamic-umalqura-nu-latn',{timeZone:'Asia/Riyadh',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){return new Date(t).toLocaleString()}}
+function pkCnt(c){if(!c||typeof c!=='object')return '';const p=[];if(c.i!=null)p.push(c.i+' '+(c.i===1?'حصة':'حصص'));if(c.s!=null)p.push(c.s+' درجة');if(c.n!=null)p.push(c.n+' ملاحظة');if(c.k)p.push(c.k+' بالقلم');if(c.a)p.push(c.a+' شاهد');return p.join(' · ');}
+function pkDet(x){let d={};try{d=JSON.parse(x.d||'{}')||{}}catch(e){return ''}const P=PKD,vn=id=>{const v=P&&P.V.find(y=>y.id===id);return v?(v.school||'مدرسة بدون اسم'):''};const out=[];
+  if(d.vid&&vn(d.vid))out.push('«'+vn(d.vid)+'»');if(d.c)out.push(pkCnt(d.c));if(d.before&&d.after)out.push('قبل: '+pkCnt(d.before)+' ← بعد: '+pkCnt(d.after));
+  if(d.by)out.push(PK_R[d.by]||'');if(d.why)out.push(PK_R[d.why]||'');if(d.res)out.push(PK_R[d.res]||'');if(d.n!=null&&!d.c)out.push(d.n+' عنصر');if(d.notes)out.push('ملاحظات: '+(d.notes.c||0)+' جديدة، '+(d.notes.e||0)+' تعديل، '+(d.notes.x||0)+' مسح');
+  if(d.w!=null)out.push(d.w?'فيها شغل':'بدون شغل');if(d.kept!=null)out.push(d.kept?'بقيت ظاهرة':'انخفت');return out.filter(Boolean).join(' · ');}
+let PKL=null;
+async function pkLog(edit){const P=PKD;if(!P)return;const uid=uidOf(P.a);modal('<h2>السجلات</h2><p class="hint">لحظة…</p>');
+  let L=[],Q=[];try{L=(await bkList('/users/'+uid+'/log')).map(x=>Object.assign(U(x.fields),{id:x.name.split('/').pop()})).sort((a,b)=>(+b.t||0)-(+a.t||0));}catch(e){}
+  try{Q=(await bkList('/restore/'+encodeURIComponent(P.a.email)+'/q')).map(x=>U(x.fields));}catch(e){}
+  const items=[],nm=v=>esc(v.school||'مدرسة بدون اسم');
+  P.V.forEach(v=>{if(v.deleted)items.push({t:'visit',vid:v.id,txt:'زيارة «'+nm(v)+'»'+(v.purged?' (حذف نهائي)':'')+(v.delBy?' (تلقائي: '+esc(v.delBy)+')':'')});
+    (v.bin||[]).forEach(e=>items.push({t:e.t==='add'?'add':'ins',vid:v.id,iid:e.id,txt:(e.t==='add'?'شاهد محذوف':'حصة/بطاقة محذوفة')+' في «'+nm(v)+'» · '+hdate(e.at)+' · '+esc(PK_R[e.by]||'')}));
+    Object.keys(v.nh||{}).forEach(k=>(v.nh[k]||[]).forEach((e,i)=>items.push({t:'nh',vid:v.id,key:k,idx:i,txt:'نسخة سابقة لملاحظة في «'+nm(v)+'» · '+hdate(e.at)+': '+(/^data:/.test(String(e.v))?'[كتابة بالقلم]':esc(String(e.v).slice(0,120)))})));});
+  /* النسخ داخل القاعدة (hist): لكل زيارة خط زمني بالعدّادات */
+  let HS=[];try{HS=(await bkList('/users/'+uid+'/hist')).map(x=>Object.assign(U(x.fields),{id:x.name.split('/').pop(),ct:Date.parse(x.createTime||x.updateTime||'')||0}));}catch(e){}
+  const byV={};HS.forEach(x=>{(byV[x.vid]=byV[x.vid]||[]).push(x)});Object.values(byV).forEach(L=>L.sort((a,b)=>(+b.u||0)-(+a.u||0)));
+  const vname=id=>{const v=P.V.find(x=>x.id===id);return v?esc(v.school||'مدرسة بدون اسم'):esc(id)};
+  const cntTxt=c=>{let o={};try{o=JSON.parse(c||'{}')}catch(e){}return pkCnt(o)||'—'};
+  const R_TX={sync:'رفع',merge:'دمج',prev:'قبل الكتابة فوقها',restore:'استرجاع'};
+  PKL={items,edit:!!edit,HS};
+  const hh='<h3>النسخ داخل القاعدة ('+HS.length+')</h3>'+(HS.length?Object.keys(byV).map(id=>'<details><summary>'+vname(id)+' · '+byV[id].length+' نسخة</summary>'+byV[id].map(x=>'<div class="row" style="justify-content:space-between;border-bottom:1px solid #eee;padding:4px 0;font-size:13px"><span>'+esc(pkWhen(+x.u||x.ct))+' · '+esc(R_TX[x.r]||'')+' · نسخة '+esc(x.av||'')+' · '+cntTxt(x.cnt)+'</span><span class="row" style="gap:10px"><button class="btn" onclick="pkHistView(\''+esc(x.id)+'\')">عرض</button>'+(edit?'<button class="btn" onclick="pkHistRestore(\''+esc(x.id)+'\')">استرجاع هذه النسخة</button>':'')+'</span></div>').join('')+'</details>').join('')+(edit?'<button class="btn mt" onclick="pkHistPrune()">تنظيف النسخ القديمة</button>':''):'<p class="hint">ما فيه نسخ للحين.</p>');const done=o=>Q.some(q=>q.t===o.t&&q.vid===o.vid&&(q.iid||'')===(o.iid||'')&&(q.key||'')===(o.key||'')&&String(q.idx==null?'':q.idx)===String(o.idx==null?'':o.idx));
+  let h='<div class="pkhead"><h2>سجلات '+esc(P.a.name||P.a.user)+'</h2><button class="btn" onclick="pkDraw()">رجوع</button></div>'+
+    '<p class="hint" style="margin-top:0">'+(edit?'وضع الاسترجاع: اختر اللي تبي ترجّعه. يرجع عنده أول ما يفتح التطبيق وهو متصل.':'قراءة بس. ما يتغيّر شي عنده.')+'</p>'+
+    (edit?'':'<button class="btn" id="pkEd" onclick="pkLog(true)">تفعيل الاسترجاع</button>')+
+    '<h3>المحذوفات والنسخ السابقة ('+items.length+')</h3>'+(items.length?'<div class="plist">'+items.map((o,i)=>'<div class="row" style="justify-content:space-between;border-bottom:1px solid #eee;padding:6px 0"><span>'+o.txt+'</span>'+(done(o)?'<small>طلب الاسترجاع انرسل</small>':edit?'<button class="btn" data-ri="'+i+'" onclick="pkRestore('+i+')">استرجاع</button>':'')+'</div>').join('')+'</div>':'<p class="hint">ما فيه شي محذوف.</p>')+
+    hh+'<h3>السجل ('+L.length+')</h3>'+(L.length?'<div class="plist" style="max-height:50vh;overflow:auto">'+L.slice(0,300).map(x=>'<div style="border-bottom:1px solid #eee;padding:6px 0;font-size:14px"><b>'+esc(PK_EV[x.e]||'حدث')+'</b> · '+esc(pkWhen(x.t))+(x.av?' · نسخة '+esc(x.av):'')+'<div style="color:#555">'+esc(pkDet(x))+'</div></div>').join('')+'</div>':'<p class="hint">ما فيه سجلات للحين (تبدأ من النسخة الجديدة).</p>');
+  modal(h);const m=document.querySelector('#scrim .modal');if(m)m.classList.add('pk');}
+async function pkHistDoc(id){const P=PKD,x=(PKL.HS||[]).find(y=>y.id===id);if(!x)return null;let c=x.c||'';
+  if(+x.n){const tag=String(x.h||'').replace(/[^A-Za-z0-9]/g,'');c='';for(let k=0;k<+x.n;k++){const p=await fs('GET','/users/'+P.uid+'/parts/'+x.vid+'_'+k+'_'+tag);if(!p)return null;c+=U(p.fields).c;}}
+  try{return pkUnseal(c,P.K)}catch(e){return null}}
+async function pkHistView(id){const v=await pkHistDoc(id);if(!v)return uiAlert('ما قدرت أفتح هالنسخة');const P=PKD;modal('<div class="pkhead"><h2>نسخة محفوظة (قراءة بس)</h2><button class="btn" onclick="pkLog('+(PKL.edit?'true':'false')+')">رجوع</button></div>'+pkVisit(v,P.C));const m=document.querySelector('#scrim .modal');if(m)m.classList.add('pk');}
+async function pkHistRestore(id){const P=PKD,x=(PKL.HS||[]).find(y=>y.id===id);if(!x)return;if(!await uiConfirm('ترجّع من هالنسخة؟\nيرجع الناقص بس ويتعبّى الفاضي، وما ينكتب فوق شي مكتوب عنده.'))return;
+  try{await fs('PATCH','/restore/'+encodeURIComponent(P.a.email)+'/q/'+rid()+Date.now().toString(36)+'?currentDocument.exists=false',F({t:'hist',vid:x.vid,hid:id,at:Date.now(),by:'admin'}));await uiAlert('انرسل طلب الاسترجاع. يرجع عنده أول ما يفتح التطبيق وهو متصل.');}catch(e){uiAlert(errTxt(e))}}
+/* التنظيف: يبقي آخر ٣٠ نسخة لكل زيارة + نسخة وحدة لكل يوم في آخر ٣٠ يوم. الباقي ينحذف (بعد التأكيد) */
+async function pkHistPrune(){const P=PKD,HS=PKL.HS||[];const byV={};HS.forEach(x=>{(byV[x.vid]=byV[x.vid]||[]).push(x)});const del=[];const now=Date.now();
+  Object.values(byV).forEach(L=>{L.sort((a,b)=>(+b.u||0)-(+a.u||0));const days=new Set();L.forEach((x,i)=>{const t=+x.u||x.ct,day=new Date(t).toISOString().slice(0,10);let keep=i<30;if(!keep&&now-t<30*864e5&&!days.has(day))keep=true;days.add(day);if(!keep)del.push(x.id);});});
+  if(!del.length)return uiAlert('ما فيه شي يحتاج تنظيف');if(!await uiConfirm('حذف '+del.length+' نسخة قديمة نهائيًا؟'))return;let n=0;for(const id of del){try{await fs('DELETE','/users/'+P.uid+'/hist/'+encodeURIComponent(id));n++}catch(e){}}await uiAlert('انحذفت '+n+' نسخة');pkLog(true);}
+/* ---------- مراجعة حزم الإنقاذ (للمدير بس): كل ملاحظة كانت على أجهزة الموظف (نسخ الدمج، المخبّى، النسخ الداخلية، بيانات الجهاز)
+   وتختلف عن الحالي. نص مطبّع، المكرر والموجود داخل الحالي ينشال، والسلاسل (نص داخل نص أطول) تنضم للأطول.
+   الحصة «مؤكدة» بنفس رقم الحصة، و«مقترحة» لو انطابقت بالمادة والمعلم والحصة والتاريخ (وحدة بس). الاسترجاع: للخانات الفاضية بس، والباقي نسخة ثانية ما تنطبع */
+const RC_N=s=>String(s||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
+let PKR=null;
+async function pkRescueLoad(){const P=PKD;const docs=await bkList('/users/'+P.uid+'/rescue');const by={};docs.forEach(d=>{const o=U(d.fields);(by[o.id]=by[o.id]||[]).push(o)});
+  const out=[];for(const id of Object.keys(by)){const L=by[id].sort((a,b)=>(+a.k)-(+b.k));if(L.length!==+L[0].n)continue;try{out.push(pkUnseal(L.map(x=>x.c).join(''),P.K));}catch(e){}}return out;}
+function pkRcSources(B){const S=[];B.forEach(b=>{const tag=(b.dev||'')+' · '+new Date(+b.at||0).toLocaleDateString('ar-SA-u-nu-latn');const db=b.db||{};
+  (db.syncBak||[]).forEach(x=>x&&x.ins&&S.push({src:'نسخة دمج ('+tag+')',at:+x.at||+b.at,vid:x.v,cid:x.cid,ins:x.ins}));
+  const addV=(vs,src,at)=>Object.values(vs||{}).forEach(v=>{if(!v||!v.id)return;S.push({src,at,vid:v.id,visit:v});Object.keys(v.cards||{}).forEach(cid=>(v.cards[cid]||[]).forEach(ins=>S.push({src,at,vid:v.id,cid,ins,v})));});
+  addV(db.visits,'بيانات الجهاز ('+tag+')',+b.at);Object.keys(db.stash||{}).forEach(k=>addV((db.stash[k]||{}).visits,'مخبّى ('+tag+')',+b.at));
+  (b.snaps||[]).forEach(sn=>{let o=null;try{o=JSON.parse(sn.db)}catch(e){}if(o)addV(o.visits,'نسخة داخلية '+(sn.r||'')+' ('+tag+')',+sn.at||+b.at);});});return S;}
+function pkRcBuild(B){const P=PKD,cur={};P.V.forEach(v=>cur[v.id]=v);const C={};const put=(o)=>{const k=o.key,n=RC_N(o.val);if(!n&&!/^data:/.test(String(o.val)))return;
+    const curV=o.cur;if(typeof o.val==='string'&&!/^data:/.test(o.val)&&RC_N(curV).indexOf(n)>=0)return;if(o.val===curV)return;
+    const L=C[k]||(C[k]=[]);const same=L.find(x=>x.val===o.val||(!/^data:/.test(String(o.val))&&RC_N(x.val)===n));if(same){if(same.srcs.indexOf(o.src)<0)same.srcs.push(o.src);return;}L.push(Object.assign({srcs:[o.src]},o));};
+  pkRcSources(B).forEach(s=>{const v=cur[s.vid];if(!v)return;
+    if(s.visit){['gnote','gink'].forEach(f=>{if(s.visit[f])put({key:'v|_|_|'+f,vid:v.id,val:s.visit[f],cur:v[f],src:s.src,at:s.at,lbl:'ملاحظات عامة للزيارة',school:v.school,ok:1});});return;}
+    const L=(v.cards||{})[s.cid]||[];let ins=L.find(x=>x.id===s.ins.id),sure=1;
+    if(!ins){const m=s.ins.meta||{},c=L.filter(x=>{const y=x.meta||{};return m.subj&&y.subj===m.subj&&(y.teacher||'')===(m.teacher||'')&&(y.period||'')===(m.period||'')&&(x.iso||'')===(s.ins.iso||'')});if(c.length===1){ins=c[0];sure=0;}else return;}
+    const lb=(s.cid==='cls'?[(ins.meta||{}).period,(ins.meta||{}).subj,(ins.meta||{}).teacher].filter(Boolean).join(' · '):s.cid);
+    const kb=s.cid+'|'+ins.id+'|';['note','ink'].forEach(f=>{if(s.ins[f])put({key:kb+'_|'+f,vid:v.id,val:s.ins[f],cur:ins[f],src:s.src,at:s.at,lbl:lb+' · ملاحظة عامة',school:v.school,ok:sure});});
+    Object.keys(s.ins.items||{}).forEach(k=>{const r=s.ins.items[k]||{},cr=(ins.items||{})[k]||{};const it=P.C&&P.C[s.cid]&&P.C[s.cid].items[k];const il=lb+' · '+(it?('الفقرة '+(+k+1)+' ('+it.code+')'):'فقرة '+(+k+1));
+      ['note','other','ink'].forEach(f=>{if(r[f])put({key:kb+k+'|'+f,vid:v.id,val:r[f],cur:cr[f],src:s.src,at:s.at,lbl:il+(f==='other'?' · شواهد أخرى':''),school:v.school,ok:sure});});
+      (Array.isArray(r.add)?r.add:[]).forEach(a=>{if(!a||(!(a.t||'').trim()&&!a.ink))return;const has=(Array.isArray(cr.add)?cr.add:[]).some(x=>JSON.stringify(x)===JSON.stringify(a));if(!has)put({key:kb+k+'|add|'+(a.t||'ink').slice(0,20),vid:v.id,val:a,cur:'',src:s.src,at:s.at,lbl:il+' · شاهد مضاف',school:v.school,ok:sure,add:1});});});});
+  /* السلاسل: نص داخل نص أطول لنفس الخانة ينضم للأطول */
+  Object.keys(C).forEach(k=>{const L=C[k];C[k]=L.filter(x=>typeof x.val!=='string'||/^data:/.test(x.val)||!L.some(y=>y!==x&&typeof y.val==='string'&&RC_N(y.val).length>RC_N(x.val).length&&RC_N(y.val).indexOf(RC_N(x.val))>=0));});
+  return Object.values(C).flat();}
+async function pkRescue(edit){const P=PKD;if(!P)return;modal('<h2>ملاحظات الإنقاذ</h2><p class="hint">لحظة، أفتح الحزم…</p>');let B=[];try{B=await pkRescueLoad()}catch(e){}
+  const L=pkRcBuild(B);PKR={L,edit:!!edit};const img=x=>/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(String(x||''))?'<img class="pkink" src="'+x+'">':'';
+  const show=x=>x.add?esc((x.val.t||'')||'')+(x.val.ink?img(x.val.ink):''):/^data:/.test(String(x.val))?img(x.val):esc(String(x.val)).replace(/\n/g,'<br>');
+  let h='<div class="pkhead"><h2>ملاحظات الإنقاذ · '+esc(P.a.name||P.a.user)+'</h2><button class="btn" onclick="pkDraw()">رجوع</button></div><p class="hint" style="margin-top:0">'+B.length+' حزمة من أجهزته. '+(edit?'اختر اللي ترجّعه: يروح للخانة لو فاضية، ولو مكتوب فيها شي ينحفظ نسخة ثانية ما تنطبع.':'قراءة بس.')+'</p>'+(edit?'':'<button class="btn" onclick="pkRescue(true)">تفعيل الاسترجاع</button>');
+  if(!L.length)h+='<p class="hint">ما فيه ملاحظات تختلف عن الحالي.</p>';
+  const byV={};L.forEach((x,i)=>{(byV[x.vid]=byV[x.vid]||[]).push(i)});
+  h+=Object.keys(byV).map(vid=>'<details open><summary><b>'+esc(L[byV[vid][0]].school||vid)+'</b> · '+byV[vid].length+'</summary>'+byV[vid].map(i=>{const x=L[i];return '<div style="border-bottom:1px solid #eee;padding:6px 0"><div style="font-size:13px"><b>'+esc(x.lbl)+'</b>'+(x.ok?'':' <span class="pkdel">مقترحة</span>')+' · '+esc(x.srcs.join('، '))+'</div><div style="font-size:16px;margin:4px 0">'+show(x)+'</div>'+(x.cur&&!x.add?'<div class="hint" style="font-size:12px">الحالي: '+(/^data:/.test(String(x.cur))?'[قلم]':esc(String(x.cur).slice(0,160)))+'</div>':'<div class="hint" style="font-size:12px">الخانة الحالية فاضية</div>')+(edit?'<button class="btn" onclick="pkRcPick('+i+')">أرجعها</button>':'')+'</div>'}).join('')+'</details>').join('');
+  modal(h);const m=document.querySelector('#scrim .modal');if(m)m.classList.add('pk');}
+async function pkRcPick(i){const P=PKD,x=PKR&&PKR.L[i];if(!x)return;if(!await uiConfirm('ترجّع هذي الملاحظة عند الموظف؟\nتروح للخانة لو فاضية، وإلا تنحفظ نسخة ثانية ما تنطبع.'))return;
+  const n=nacl.randomBytes(24),c=b64e(cat(n,nacl.secretbox(fflate.deflateSync(enc(JSON.stringify({key:x.add?x.key.split('|').slice(0,3).join('|')+'|add':x.key,v:x.val})),{level:6}),n,P.K)));
+  try{await fs('PATCH','/restore/'+encodeURIComponent(P.a.email)+'/q/'+rid()+Date.now().toString(36)+'?currentDocument.exists=false',F({t:'cand',vid:x.vid,c,at:Date.now(),by:'admin'}));await uiAlert('انرسل. يرجع عنده أول ما يفتح التطبيق وهو متصل.');}catch(e){uiAlert(errTxt(e))}}
+async function pkRestore(i){const P=PKD,o=PKL&&PKL.items[i];if(!P||!o)return;if(!await uiConfirm('ترجّع هذا عند الموظف؟\n'+String(o.txt).replace(/<[^>]+>/g,'')))return;
+  const f={t:o.t,vid:o.vid,at:Date.now(),by:'admin'};if(o.iid)f.iid=o.iid;if(o.key){f.key=o.key;f.idx=o.idx;}
+  try{await fs('PATCH','/restore/'+encodeURIComponent(P.a.email)+'/q/'+rid()+Date.now().toString(36)+'?currentDocument.exists=false',F(f));await uiAlert('انرسل طلب الاسترجاع. يرجع عنده أول ما يفتح التطبيق وهو متصل.');pkLog(true);}catch(e){uiAlert(errTxt(e))}}
+function pkVisit(v,C){const n=pkCount(v),D=pkVisitDays(v),img=x=>/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(String(x||''))?'<img class="pkink" src="'+x+'" alt="كتابة بالقلم">':'';
   const sum=(n.it+n.ins+n.vis+n.ink)?[n.it?n.it+' فقرة':'',n.ins?n.ins+' حصة/بطاقة':'',n.vis?'الزيارة':'',n.ink?n.ink+' بالقلم':''].filter(Boolean).join('، '):'بدون كتابة';
   let h='<details class="pkv"><summary><b>'+esc(v.school||'مدرسة بدون اسم')+'</b>'+(v.deleted?' <span class="pkdel">محذوفة</span>':'')+'<small>'+[D.map(x=>hdate(Date.parse(x+'T12:00:00'))).join('، '),PK_ST[v.stage]||'',PK_TY[v.stype]||''].filter(Boolean).join(' · ')+'</small><span class="pkn'+((n.it+n.ins+n.vis+n.ink)?'':' z')+'">'+sum+'</span></summary>';
   if(pkHas(v.gnote)||v.gink)h+='<div class="pkg"><b>ملاحظات عامة للزيارة</b>'+(pkHas(v.gnote)?'<p>'+esc(v.gnote).replace(/\n/g,'<br>')+'</p>':'')+(v.gink?img(v.gink):'')+'</div>';
