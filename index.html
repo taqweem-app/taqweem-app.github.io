@@ -743,6 +743,15 @@ body:has(.bmbar){padding-bottom:56px}
 @media print{.paper tr{break-inside:avoid}.paper .qt{break-inside:avoid;break-after:avoid}.paper .q,.paper .gnote{break-inside:auto}}
 .item textarea,.inp{overflow-wrap:anywhere}
 .ev,.fe{max-width:100%;min-width:0}.ev>span,.fe>span,.evtx{min-width:0;overflow-wrap:anywhere;word-break:break-word;white-space:normal}
+/* جدول الزيارة: الاختيار والشرح */
+.plway b svg{width:20px;height:20px;color:var(--gold)}
+.plh{margin:16px 0 0;font-size:15px;color:var(--ink2)}
+.modal.pgmodal{max-width:520px}
+.plsteps{list-style:none;counter-reset:st;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.plsteps li{counter-increment:st;display:grid;grid-template-columns:34px 1fr;column-gap:12px;align-items:start}
+.plsteps li::before{content:counter(st);grid-row:1/3;width:34px;height:34px;border-radius:50%;background:var(--folio);color:var(--gold);display:grid;place-items:center;font-weight:700;font-size:16px}
+.plsteps b{font-size:17px;font-family:var(--serif);line-height:1.4}
+.plsteps span{font-size:14.5px;color:var(--ink2);line-height:1.7}
 </style></head>
 <body><div id="app"></div><div id="printRoot"></div>
 <noscript>فعّل JavaScript في المتصفح.</noscript>
@@ -1492,7 +1501,7 @@ function addInst(){const v=DB.visits[S.vid],L=instances(v,S.cid),x=newInstance(S
 
 
 /* ---------- today: the school of the day, its classes in order, and what is left ---------- */
-const BUILD='2.6 · 26 جمادى الآخرة 1448 هـ 11:08';
+const BUILD='2.7 · 4 رجب 1448 هـ 22:34';
 /* old: العنوان القديم (التطبيق مشفّر في app.enc) · new: العنوان الجديد (التطبيق صفحة عادية index.html) */
 const APP_TARGET='new',APP_FILE=APP_TARGET==='new'?'index.html':'app.enc';
 async function fetchNewApp(){/* returns the fresh app file if it differs from the one this device is using, else null */
@@ -3134,10 +3143,11 @@ const PLAN_WD=['الأحد','الاثنين','الثلاثاء','الأربعا�
 const EV_TEST=['ali@taqweem.app'];
 /* اعتمدها منشئ التطبيق للكل */
 function evOn(){return true;}
-function planOn(){try{if(!acct())return false;const e=acctEmail();return PLAN_TEST.indexOf(e)>=0||!!(DB.settings.flags&&DB.settings.flags.plan)}catch(e){return false}}
-async function flagFetch(){try{if(!acct()||navigator.onLine===false)return;setTimeout(()=>shareFetch(true),1500);const d=await fsReq('GET','/cfg/flags');const o=d?UF(d.fields):{};const f={plan:o.plan===true||o.plan==='all',ev:o.ev===true||o.ev==='all'};
+/* جدول الزيارة والتوزيع: مفتوح لكل من عنده حساب */
+function planOn(){try{return !!acct()}catch(e){return false}}
+async function flagFetch(){try{if(!acct()||navigator.onLine===false)return;setTimeout(()=>shareFetch(true),1500);aiKeyFetch();const d=await fsReq('GET','/cfg/flags');const o=d?UF(d.fields):{};const f={plan:o.plan===true||o.plan==='all',ev:o.ev===true||o.ev==='all'};
   if(JSON.stringify(f)!==JSON.stringify(DB.settings.flags||{})){DB.settings.flags=f;saveNow();if(S.v==='home')render();}}catch(e){}}
-function planBtn(){return planOn()?'<button class="btn onfolio" id="planBtn" onclick="planHome()">'+IC.plus+'جدول مدرسة</button>':'';}
+function planBtn(){return planOn()?'<button class="btn onfolio" id="planBtn" onclick="planHome()">'+IC.plus+'جدول زيارة</button>':'';}
 function plans(){return (DB.plans=DB.plans||{});}
 const pDig=s=>String(s==null?'':s).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c));
 const pTrim=s=>String(s==null?'':s).replace(/\s+/g,' ').trim();
@@ -3275,11 +3285,24 @@ function planDiffRows(pl,rows){const cur={};pl.rows.forEach(r=>{cur[planKey(r)]=
 let PL=null;
 function planSave(){if(!PL)return;PL.updated=Date.now();plans()[PL.id]=PL;saveNow();try{cloudSoon()}catch(e){}}
 function planHome(){if(!planOn())return;const L=Object.values(plans()).sort((a,b)=>(b.start||'').localeCompare(a.start||''));
-  modal('<h3>جدول مدرسة</h3><p>جهّز جدول حصص مدرسة بنفسك: أضف الحصص بيدك أو أرفق ملف الإكسل، وتنزل حصصك في التطبيق.</p>'+
-    (L.length?'<div class="ways">'+L.map(p=>'<button class="way" data-pl="'+esc(p.id)+'"><b>'+esc(p.school||'بدون اسم')+'</b><span>'+esc(fmtDate(p.start).h)+' · '+p.rows.filter(r=>r.t==='v').length+' حصة'+(p.solo?'':' · فريق '+p.team.length)+(p.applied?'':' · <b style="color:#B8860B">مسودة ما انحفظت</b>')+'</span></button>').join('')+'</div>':'')+
-    '<div class="acts"><button class="btn primary" id="plNew">'+IC.plus+'جدول جديد</button><button class="btn ghost" onclick="closeModal()">إغلاق</button></div>','nudge');
-  $('#plNew').onclick=()=>planForm(null);document.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{PL=plans()[b.dataset.pl];planEdit();});}
-function planForm(pl){const isNew=!pl,me=pTrim(DB.settings.name),p=pl||{school:'',start:today(),stage:'p',solo:true,team:[me].filter(Boolean),sup:''};
+  modal('<h3>جدول زيارة</h3><p>جهّز حصص المدرسة بنفسك: أضفها بيدك أو أرفق ملف الإكسل، وتنزل في التطبيق.</p>'+
+    '<div class="ways"><button class="way plway" id="plSolo"><b>'+IC.plus+'زيارة فردية</b><span>لك أنت بس: تضيف حصصك وتنزل عندك.</span></button>'+
+    '<button class="way plway" id="plTeam"><b>'+IC.plus+'زيارة مع فريق</b><span>تضيف حصص المدرسة كلها، والتطبيق يوزّعها على الفريق ويرسل لكل واحد حصصه.</span></button></div>'+
+    '<button class="btn ghost sm" id="plHow" style="margin-top:10px">'+IC.info+'كيف يشتغل التوزيع؟</button>'+
+    (L.length?'<h4 class="plh">جداولك</h4><div class="ways">'+L.map(p=>'<button class="way" data-pl="'+esc(p.id)+'"><b>'+esc(p.school||'بدون اسم')+'</b><span>'+esc(fmtDate(p.start).h)+' · '+p.rows.filter(r=>r.t==='v').length+' حصة'+(p.solo?'':' · فريق '+p.team.length)+(p.applied?'':' · <b style="color:#B8860B">مسودة ما انحفظت</b>')+'</span></button>').join('')+'</div>':'')+
+    '<div class="acts"><button class="btn ghost" onclick="closeModal()">إغلاق</button></div>','nudge');
+  $('#plSolo').onclick=()=>planForm(null,true);$('#plTeam').onclick=()=>planForm(null,false);$('#plHow').onclick=planGuide;document.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{PL=plans()[b.dataset.pl];planEdit();});}
+/* شرح التوزيع خطوة خطوة */
+function planGuide(){const st=[['اختر «زيارة مع فريق»','من زر «جدول زيارة» في الصفحة الرئيسية.'],
+  ['اكتب بيانات المدرسة','اسم المدرسة، وتاريخ أول يوم، والمرحلة، ونوع المدرسة وحالتها، وأسماء الفريق، ورئيس الفريق إن وجد.'],
+  ['أضف الحصص','اضغط «أرفق ملف» (إكسل أو صورة أو PDF)، أو «صوّر الجدول» بالكاميرا، وتنزل الحصص كلها مع أسماء الفريق. أو أضفها بيدك وحدة وحدة.'],
+  ['اضغط «وزّع»','التطبيق يوزّع الحصص بالعدل: لكل عضو 5 حصص (6 في العالمية)، ورئيس الفريق يحضر مع كل عضو حصة في أول يوم، وما تتكرر مادة ولا معلم على نفس العضو، والإنجليزي في العالمية بس.'],
+  ['راجع النتيجة واعتمد','تقدر تغيّر صاحب أي حصة بيدك، وبعدها اضغط «اعتمد» وتنزل حصصك عندك.'],
+  ['أرسل لفريقك','اكتب أرقام جوالاتهم مرة وحدة، وتوصل لكل واحد دعوة فيها حصصه بس، ويضغط «استلم حصصي».'],
+  ['التعديل بعدين','لو عدّلت أو حذفت شي، يوصلهم ويشوفون وش تغيّر قبل ما يوافقون، وأنت تشوف رد كل واحد.']];
+  modal('<div class="evband"><h3>كيف يشتغل التوزيع؟</h3><p>من الملف إلى أجهزة الفريق</p></div><div class="evbody"><ol class="plsteps">'+st.map(x=>'<li><b>'+x[0]+'</b><span>'+x[1]+'</span></li>').join('')+'</ol></div><div class="evfoot"><button class="btn primary" id="pgOk">فهمت</button></div>','evm3 pgmodal');
+  $('#pgOk').onclick=()=>planHome();}
+function planForm(pl,solo0){const isNew=!pl,me=pTrim(DB.settings.name),p=pl||{school:'',start:today(),stage:'p',solo:solo0!==false,team:[me].filter(Boolean),sup:''};
   const team=p.team.slice();
   modal('<h3>'+(isNew?'جدول جديد':'بيانات الجدول')+'</h3><div class="fields"><label class="f" style="grid-column:1/-1">اسم المدرسة<input class="inp" id="pl_school" value="'+esc(p.school)+'" placeholder="مثال: ابتدائية الملك فهد"></label>'+
     '<div class="f" style="grid-column:1/-1">'+hijriPicker(p.start).replace('تاريخ الزيارة','تاريخ أول يوم بالزيارة')+'</div>'+
@@ -3308,9 +3331,9 @@ function planEdit(){const pl=PL;if(!pl)return;const days=planDays(pl),iss=planIs
     return '<div class="plday"><b>'+esc(planDayLbl(iso))+'</b>'+rs.map(r=>'<button class="plrow'+(r.t==='a'?' act':'')+(bad.has(r.id)?' bad':'')+'" data-r="'+esc(r.id)+'"><i>'+esc(r.p)+'</i><span>'+esc(planRowLbl(r))+'</span>'+chip(r)+'</button>').join('')+'</div>';}).join('');
   const nV=pl.rows.filter(r=>r.t==='v').length;
   modal('<h3>'+esc(pl.school)+'</h3><p class="muted" style="margin-top:-4px">'+esc(STAGES[pl.stage])+(pl.stype?' · '+STYPE[pl.stype]:'')+(pl.sstat?' · '+SSTAT[pl.sstat]:'')+' · يبدأ '+esc(fmtDate(pl.start).w+' '+fmtDate(pl.start).h)+(pl.solo?' · لي أنا بس':' · الفريق: '+esc(pl.team.map(x=>x.split(' ')[0]).join('، '))+(pl.sup?' · المشرف: '+esc(pl.sup.split(' ')[0]):''))+' <a href="#" id="plInfo">تعديل</a></p>'+
-    '<div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn primary sm" id="plAdd">'+IC.plus+'أضف حصة</button><button class="btn sm" id="plFile">'+IC.open+'أرفق ملف الإكسل</button>'+(planPhotoOn()?'<button class="btn sm" id="plPhoto">'+IC.cam+'صوّر الجدول</button>':'')+(pl.solo||!nV?'':'<button class="btn sm" id="plDist">وزّع تلقائي</button>')+(pl.solo||!nV?'':'<button class="btn sm" id="plShare">أرسل لفريقك</button>')+'</div>'+
+    '<div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn primary sm" id="plAdd">'+IC.plus+'أضف حصة</button><button class="btn sm" id="plFile">'+IC.open+'أرفق ملف</button><button class="btn sm" id="plPhoto">'+IC.cam+'صوّر الجدول</button>'+(pl.solo||!nV?'':'<button class="btn sm" id="plDist">وزّع تلقائي</button>')+(pl.solo||!nV?'':'<button class="btn sm" id="plShare">أرسل لفريقك</button>')+'</div>'+
     planNeedHTML(pl)+(iss.length?'<div class="plwarn"><b>يحتاج تصحيح ('+iss.length+')</b>'+iss.slice(0,6).map(x=>'<div>'+esc(x.t)+'</div>').join('')+'</div>':'')+
-    (list||'<p class="muted" style="margin:14px 0">ما فيه حصص للحين. اضغط «أضف حصة» أو «أرفق ملف الإكسل».</p>')+
+    (list||'<p class="muted" style="margin:14px 0">ما فيه حصص للحين. اضغط «أضف حصة»، أو «أرفق ملف» (إكسل أو صورة أو PDF)، أو «صوّر الجدول».</p>')+
     '<div class="acts"><button class="btn gold" id="plGo"'+(pl.rows.length&&!iss.length?'':' disabled')+'>'+IC.check+'احفظ ونزّل حصصي</button>'+(pl.rows.length?'<button class="btn" id="plPdf">PDF</button><button class="btn" id="plXls">إكسل</button>':'')+'<button class="btn ghost" id="plDel">حذف الجدول</button><button class="btn ghost" onclick="closeModal()">إغلاق</button></div>'+
     (pl.applied?'<p class="muted" style="font-size:12.5px;margin-top:6px">آخر حفظ: '+esc(new Date(pl.applied).toLocaleString('ar-SA-u-nu-latn',{day:'numeric',month:'numeric',hour:'numeric',minute:'2-digit'}))+(pl.updated>pl.applied+500?' · <b style="color:#B8860B">فيه تعديلات ما انحفظت</b>':'')+'</p>':''),'plmodal');
   $('#plInfo').onclick=e=>{e.preventDefault();planForm(pl);};$('#plAdd').onclick=()=>planRow(null);$('#plFile').onclick=planPickFile;const ph=$('#plPhoto');if(ph)ph.onclick=planPhoto;
@@ -3363,9 +3386,18 @@ function planDistUI(){const pl=PL;if(planInfoMissing(pl))return planAskInfo(plan
   if(!had)return run();modal('<h3>توزيع من جديد؟</h3><p>التوزيع الحالي ينمسح ويتوزّع من جديد.</p><div class="acts"><button class="btn primary" id="dY">وزّع من جديد</button><button class="btn ghost" id="dN">إلغاء</button></div>','nudge');$('#dY').onclick=run;$('#dN').onclick=planEdit;}
 
 /* ---------- إرفاق ملف الإكسل ---------- */
-function planPickFile(){const i=document.createElement('input');i.type='file';i.accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';i.onchange=()=>{const f=i.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>planGotFile(rd.result);rd.readAsArrayBuffer(f);};filePick(i);}
-function planGotFile(buf){let F;try{F=planParseXlsx(buf)}catch(e){return toast(String(e&&e.message)==='notpl'?'هذا مو نموذج جدول الحصص. استخدم النموذج اللي أرسله منشئ التطبيق.':'ما قدرت أقرأ الملف. تأكد إنه ملف إكسل (xlsx).');}
+/* أرفق ملف: إكسل النموذج يتقرا هنا مباشرة، وأي شي ثاني (صورة، PDF، إكسل بشكل ثاني) يقراه الذكاء الاصطناعي */
+function planPickFile(){const i=document.createElement('input');i.type='file';i.accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/*,application/pdf,.pdf';
+  i.onchange=async()=>{const f=i.files[0];if(!f)return;const nm=(f.name||'').toLowerCase(),ty=f.type||'';
+    if(/^image\//.test(ty)||/\.(jpe?g|png|heic|webp)$/.test(nm)){let b64;try{b64=await planShrink(f,1800)}catch(e){return toast('ما قدرت أفتح الصورة')}return planReadAI({mt:'image/jpeg',data:b64});}
+    if(ty==='application/pdf'||/\.pdf$/.test(nm)){if(f.size>14e6)return toast('الملف كبير، صوّر الجدول بدل');const b=new Uint8Array(await f.arrayBuffer());let bin='';for(let k=0;k<b.length;k+=32768)bin+=String.fromCharCode.apply(null,b.subarray(k,k+32768));return planReadAI({mt:'application/pdf',data:btoa(bin)});}
+    const rd=new FileReader();rd.onload=()=>planGotFile(rd.result);rd.readAsArrayBuffer(f);};filePick(i);}
+function planGotFile(buf){let F;try{F=planParseXlsx(buf)}catch(e){
+    /* إكسل مو على النموذج: نرسل محتواه نص للذكاء الاصطناعي */
+    if(String(e&&e.message)==='notpl'){let t='';try{t=xlsxText(buf)}catch(x){}if(t)return planReadAI({text:t});}
+    return toast('ما قدرت أقرأ الملف. أرسل ملف إكسل أو صورة أو PDF.');}
   if(!F.rows.length)return toast('الملف ما فيه حصص معبّاة.');planUseParsed(F);}
+function xlsxText(buf){const X=xlsxCells(buf),L=[];for(let r=1;r<=Math.min(X.maxR,400);r++){const c=[];for(let k=1;k<=26;k++)c.push(String(X.get(k,r)).replace(/\s+/g,' ').trim());while(c.length&&!c[c.length-1])c.pop();if(c.length)L.push(c.join(' | '));}return L.join('\n').slice(0,60000);}
 function planUseParsed(F){const pl=PL;
   /* الجدول الفاضي ياخذ بيانات المدرسة من الملف */
   const warn=F.warn.slice();if(!pl.rows.length){if(F.stage&&F.stage!==pl.stage)pl.stage=F.stage;}
@@ -3588,18 +3620,69 @@ setInterval(()=>{if(DB&&!document.hidden)shareFetch()},5*60e3);
    كل حقل الذكاء الاصطناعي مو متأكد منه يتعلّم أصفر، والسطر ما ينحفظ لين يراجعه. */
 const AI_URL='';
 const PHOTO_ON=['0500000001@taqweem.app','hossam@taqweem.app'];
-function planPhotoOn(){try{return !!acct()&&PHOTO_ON.indexOf(acctEmail())>=0&&/^https?:/.test(AI_URL)}catch(e){return false}}
+const AI_DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس'];
+const AI_TOOL={name:'schedule',description:'The school timetable extracted from the image, one row per class or activity.',input_schema:{type:'object',properties:{
+  school:{type:'string',description:'School name if written, else empty'},
+  stage:{type:'string',enum:['p','m','s',''],description:'p=ابتدائي, m=متوسط, s=ثانوي, empty if unknown'},
+  rows:{type:'array',items:{type:'object',properties:{
+    day:{type:'string',description:'Weekday in Arabic exactly one of: '+AI_DAYS.join('، ')+' — or empty'},
+    date:{type:'string',description:'Date as dd/mm/yyyy (Gregorian) if written for this row/day, else empty'},
+    hdate:{type:'string',description:'Hijri date as dd/mm/yyyy if written, else empty'},
+    period:{type:'string',description:'One of: '+PERIODS.join('، ')+' — or empty'},
+    type:{type:'string',enum:['v','a'],description:'v = a class visit (حصة صفية), a = an activity (نشاط مثل مقابلة/ملاحظة البيئة/تحليل الوثائق/التداول/الطابور)'},
+    subject:{type:'string',description:'Subject name for a class, or the activity name for an activity'},
+    grade:{type:'string',description:'Grade word only: الأول، الثاني، الثالث، الرابع، الخامس، السادس'},
+    section:{type:'string',description:'Section/class letter or number, e.g. أ or ب or 1'},
+    teacher:{type:'string',description:'Teacher name as written'},
+    nid:{type:'string',description:'Teacher national ID digits (western digits), as read'},
+    members:{type:'array',items:{type:'string'},description:'Evaluation team member names written for this row (supervisor column), as written. Empty if none.'},
+    unsure:{type:'array',items:{type:'string',enum:['day','period','subject','grade','section','teacher','nid','members']},description:'Fields you could not read with confidence'}},
+    required:['type','subject','unsure']}},
+  notes:{type:'string',description:'Short Arabic note about anything confusing (crossed-out text, cells you could not read, rows you skipped). Empty if none.'}},
+  required:['rows','notes']}};
+const AI_SYS=`You read Saudi school timetables for an external school-evaluation team. The image may be a printed table, a screenshot, a Word/Excel export, or handwritten Arabic on paper.
+Rules:
+- Output every class row and activity row you can see, one array item per class. Never invent rows that are not in the image.
+- When one period cell spans several rows (merged/vertical text), repeat that period for each row under it.
+- Crossed-out text: ignore the struck words and use the replacement written next to/above them. Mention it in notes.
+- Handwriting: give your best reading, and put the field name in "unsure" whenever you are not confident. Be honest: prefer marking unsure over guessing silently.
+- Convert Arabic-Indic digits to western digits. Teacher IDs should be 10 digits; if not, keep what you read and mark nid unsure.
+- Grades like "٤/أ" or "4أ" mean grade الرابع section أ. "٢/م" or "2م" means الثاني and stage m. "سادس" means السادس.
+- "E" or "انجليزي" means اللغة الإنجليزية.
+- Members/supervisor column: copy the names exactly as written (e.g. "محمد + ناجي" → ["محمد","ناجي"]). Do not expand or guess full names.
+- Answer only with the JSON object.`;
+
+/* مفتاح جيمناي: يحطه منشئ التطبيق في لوحته، ويوصل هنا مشفّر، ويبقى في الذاكرة بس (ما ينحفظ على الجهاز) */
+let AIK=null;
+async function aiKeyFetch(){try{if(!acct()||navigator.onLine===false)return AIK;const d=await fsReq('GET','/cfg/ai');const o=d?UF(d.fields):{};if(!o.c){AIK=null;return null;}
+  const K=await inboxKey();if(!K)return AIK;const u=b64d(o.c),x=nacl.secretbox.open(u.slice(24),u.slice(0,24),K);if(!x)return AIK;const j=JSON.parse(new TextDecoder().decode(x));AIK=j&&j.k?{k:String(j.k),m:String(j.m||'gemini-flash-latest')}:null;return AIK;}catch(e){return AIK}}
+function planPhotoOn(){try{return !!acct()&&(!!(AIK&&AIK.k)||(PHOTO_ON.indexOf(acctEmail())>=0&&/^https?:/.test(AI_URL)))}catch(e){return false}}
 function planShrink(file,max){return new Promise((ok,bad)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
     const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(im,0,0,w,h);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.86).split(',')[1]);};
     im.onerror=()=>{URL.revokeObjectURL(u);bad(new Error('img'))};im.src=u;});}
-function planPhoto(){if(navigator.onLine===false)return toast('قراءة الصورة تحتاج نت');const i=document.createElement('input');i.type='file';i.accept='image/*';
-  i.onchange=async()=>{const f=i.files[0];if(!f)return;let b64;try{b64=await planShrink(f,1800)}catch(e){return toast('ما قدرت أفتح الصورة')}planReadImage(b64);};filePick(i);}
-async function planReadImage(b64){const pl=PL;modal('<h3>لحظة، أقرأ الجدول…</h3><p>ياخذ تقريبًا من 20 إلى 60 ثانية. لا تقفل التطبيق.</p>','nudge');
-  let j=null,err='';try{const t=await token(false);const r=await fetch(AI_URL.replace(/\/$/,'')+'/read',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+t},body:JSON.stringify({img:b64,mt:'image/jpeg',hint:{stage:STAGES[pl.stage],start:pl.start,team:pl.solo?[]:pl.team}})});
-    j=await r.json().catch(()=>null);if(!r.ok||!j||!j.ok)err=(j&&j.err)||('HTTP '+r.status);}catch(e){err='net';}
-  if(err){const M={auth:'ادخل بحسابك من جديد',notallowed:'هذي الميزة مو مفعّلة لحسابك',nokey:'الخادم ما فيه مفتاح الذكاء الاصطناعي للحين',limit:'وصلت الحد اليومي للصور',big:'الصورة كبيرة',net:'ما قدرت أوصل للخادم، تأكد من النت',api:'خدمة الذكاء الاصطناعي ما ردّت، جرّب بعد شوي'};
-    modal('<h3>ما قدرت أقرأ الصورة</h3><p>'+esc(M[err]||('خطأ: '+err))+'</p><div class="acts"><button class="btn primary" id="pe">رجوع</button></div>','nudge');$('#pe').onclick=planEdit;return;}
-  const F=planFromAI(pl,j.data||{});if(!F.rows.length){modal('<h3>ما لقيت حصص في الصورة</h3>'+(F.warn.length?'<div class="plwarn">'+F.warn.slice(0,8).map(w=>'<div>'+esc(w)+'</div>').join('')+'</div>':'')+'<div class="acts"><button class="btn primary" id="pe">رجوع</button></div>','nudge');$('#pe').onclick=planEdit;return;}
+function planPhoto(){if(navigator.onLine===false)return toast('قراءة الصورة تحتاج نت');const i=document.createElement('input');i.type='file';i.accept='image/*';i.setAttribute('capture','environment');
+  i.onchange=async()=>{const f=i.files[0];if(!f)return;let b64;try{b64=await planShrink(f,1800)}catch(e){return toast('ما قدرت أفتح الصورة')}planReadAI({mt:'image/jpeg',data:b64});};filePick(i);}
+function planReadImage(b64){return planReadAI({mt:'image/jpeg',data:b64});}
+/* جيمناي: يرجع نفس شكل الجدول اللي يفهمه التطبيق */
+async function geminiRead(src,hint){const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(AIK.m)+':generateContent';
+  const parts=src.text?[{text:hint+'\nThe timetable as spreadsheet text (rows, cells separated by |):\n'+src.text+'\nExtract the timetable.'}]:[{inlineData:{mimeType:src.mt,data:src.data}},{text:hint+'\nExtract the timetable.'}];
+  const body=sc=>JSON.stringify({systemInstruction:{parts:[{text:AI_SYS+(sc?'':'\nReturn one JSON object with keys: school, stage, rows (array of {day,date,hdate,period,type,subject,grade,section,teacher,nid,members,unsure}), notes.')}]},contents:[{role:'user',parts}],generationConfig:Object.assign({responseMimeType:'application/json',temperature:0},sc?{responseJsonSchema:AI_TOOL.input_schema}:{})});
+  const go=sc=>fetch(url,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':AIK.k},body:body(sc)});
+  let r;try{r=await go(true);if(r.status===400){const t=await r.text();if(/schema/i.test(t))r=await go(false);else throw 'key';}}catch(e){throw e==='key'?'key':'net'}
+  if(r.status===401||r.status===403||r.status===400)throw 'key';if(r.status===429)throw 'limit';if(!r.ok)throw 'api';
+  const j=await r.json().catch(()=>null),txt=(((((j||{}).candidates||[])[0]||{}).content||{}).parts||[]).map(p=>p.text||'').join('');
+  try{return JSON.parse(txt.replace(/^\s*```(json)?/,'').replace(/```\s*$/,''))}catch(e){throw 'noread'}}
+async function planReadAI(src){const pl=PL;if(navigator.onLine===false)return toast('القراءة تحتاج نت');if(!(AIK&&AIK.k))await aiKeyFetch();
+  if(!planPhotoOn())return modal('<h3>القراءة الذكية مو مفعّلة</h3><p>قراءة الصور وملفات PDF تحتاج تفعيل من منشئ التطبيق. تقدر الحين ترفق ملف الإكسل (النموذج) أو تضيف الحصص بيدك.</p><div class="acts"><button class="btn primary" id="pe">رجوع</button></div>','nudge'),void($('#pe').onclick=planEdit);
+  modal('<h3>لحظة، أقرأ الجدول…</h3><p>ياخذ تقريبًا من 20 إلى 60 ثانية. لا تقفل التطبيق.</p>','nudge');
+  const H=['Context from the app: stage='+(STAGES[pl.stage]||'?'),'first visit day='+(pl.start||'?'),'team='+((pl.solo?[]:pl.team).join(' | ')||'?'),'team leader='+(pl.sup||'none'),'school type='+(STYPE[pl.stype]||'?'),'school status='+(SSTAT[pl.sstat]||'?')].join(', ')+'.';
+  let data=null,err='';
+  if(AIK&&AIK.k){try{data=await geminiRead(src,H)}catch(e){err=typeof e==='string'?e:'api'}}
+  else{try{if(src.text||src.mt!=='image/jpeg')throw 'type';const t=await token(false);const r=await fetch(AI_URL.replace(/\/$/,'')+'/read',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+t},body:JSON.stringify({img:src.data,mt:'image/jpeg',hint:{stage:STAGES[pl.stage],start:pl.start,team:pl.solo?[]:pl.team}})});
+      const j=await r.json().catch(()=>null);if(!r.ok||!j||!j.ok)err=(j&&j.err)||('HTTP '+r.status);else data=j.data;}catch(e){err=e==='type'?'type':'net';}}
+  if(err){const M={auth:'ادخل بحسابك من جديد',notallowed:'هذي الميزة مو مفعّلة لحسابك',nokey:'ما فيه مفتاح الذكاء الاصطناعي للحين',key:'مفتاح الذكاء الاصطناعي ما اشتغل. كلّم منشئ التطبيق',limit:'وصلت حد الاستخدام، جرّب بعد شوي',big:'الملف كبير',net:'ما قدرت أوصل، تأكد من النت',api:'خدمة الذكاء الاصطناعي ما ردّت، جرّب بعد شوي',noread:'ما قدرت أقرأ الجدول، جرّب صورة أوضح',type:'هذا النوع يحتاج تفعيل القراءة الذكية'};
+    modal('<h3>ما قدرت أقرأ الجدول</h3><p>'+esc(M[err]||('خطأ: '+err))+'</p><div class="acts"><button class="btn primary" id="pe">رجوع</button></div>','nudge');$('#pe').onclick=planEdit;return;}
+  const F=planFromAI(pl,data||{});if(!F.rows.length){modal('<h3>ما لقيت حصص</h3>'+(F.warn.length?'<div class="plwarn">'+F.warn.slice(0,8).map(w=>'<div>'+esc(w)+'</div>').join('')+'</div>':'')+'<div class="acts"><button class="btn primary" id="pe">رجوع</button></div>','nudge');$('#pe').onclick=planEdit;return;}
   planUseParsed(F);}
 /* أسماء المواد والصفوف المختصرة اللي تنكتب في الجداول */
 function planSubj(x,st){const t=pTrim(x),n=bare(t);if(!t)return '';
