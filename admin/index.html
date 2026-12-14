@@ -278,7 +278,7 @@ async function load(){$('#main').innerHTML='<div class="card">لحظة…</div>'
   try{if(!PK){const e=await fs('GET','/admin/escrow');if(!e){$('#who').innerHTML='<button class="btn s hbtn" onclick="logout()">خروج</button>';return vSetup()}PK=b64d(U(e.fields).pk)}
     const out=[];let pt='';do{const j=await fs('GET','/accounts?pageSize=300'+(pt?'&pageToken='+encodeURIComponent(pt):''));((j&&j.documents)||[]).forEach(d=>{const o=U(d.fields);o.email=decodeURIComponent(d.name.split('/').pop());out.push(o)});pt=j&&j.nextPageToken}while(pt);
     out.forEach(a=>{try{a.pays=JSON.parse(a.payLog||'[]')}catch(e){a.pays=[]}});ACC=out.sort((a,b)=>(b.created||0)-(a.created||0));
-    try{const st=await fs('GET','/admin/settings');if(st){const o=U(st.fields);if(+o.price>0)PRICE=+o.price;try{if(o.plans){const L=JSON.parse(o.plans);if(Array.isArray(L)&&L.length)PLANS=L}}catch(e){}if(o.defPlan)DEFPLAN=o.defPlan;PRICE=planOf(DEFPLAN).p;if(+o.trialDays>0)TRIALD=+o.trialDays}}catch(e){}await Promise.all([loadNews(),loadNotes(),loadSup(),loadMove(),loadAI()]);view()}
+    try{const st=await fs('GET','/admin/settings');if(st){const o=U(st.fields);if(+o.price>0)PRICE=+o.price;try{if(o.plans){const L=JSON.parse(o.plans);if(Array.isArray(L)&&L.length)PLANS=L}}catch(e){}if(o.defPlan)DEFPLAN=o.defPlan;PRICE=planOf(DEFPLAN).p;if(+o.trialDays>0)TRIALD=+o.trialDays}}catch(e){}await Promise.all([loadNews(),loadNotes(),loadSup(),loadMove(),loadAI()]);view();pubDir()}
   catch(e){if(e.message==='LOGIN'||/INVALID_REFRESH|TOKEN_EXPIRED|USER_NOT_FOUND/.test(e.code||''))return vLogin();$('#main').innerHTML='<div class="card"><p class="err">'+esc(errTxt(e))+'</p><button class="btn" onclick="load()">إعادة المحاولة</button> <button class="btn" onclick="logout()">خروج</button></div>'}}
 /* ---------- أيقونات ---------- */
 const I=(p,extra)=>'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
@@ -806,6 +806,10 @@ let NEWS=null,NOTES=null,NOTES_ERR='',SUPW='';
 const NOTE_READ=()=>{try{return JSON.parse(lsGet('tq_nread')||'{}')}catch(e){return {}}};
 async function loadNews(){try{const d=await fs('GET','/cfg/news');NEWS=d?U(d.fields):{t:'',ts:0}}catch(e){NEWS={t:'',ts:0}}}
 async function loadMove(){try{const d=await fs('GET','/cfg/move');MOVE=d?U(d.fields):null}catch(e){MOVE=null}}
+/* دليل الأعضاء: رقم الجوال (مشفّر بتجزئة) ← الاسم، عشان الموظف يضيف زميله برقمه ويطلع اسمه. ما فيه أرقام مكشوفة */
+let DIRS='';function dirH(p){const h=nacl.hash(enc('tq-dir|'+p));let x='';for(let i=0;i<12;i++)x+=h[i].toString(16).padStart(2,'0');return x}
+async function pubDir(){try{const m={};ACC.forEach(a=>{const u=a.email==='ali@taqweem.app'?'0551181348':String(a.email||'').split('@')[0];if(/^05\d{8}$/.test(u)&&String(a.name||'').trim())m[dirH(u)]=String(a.name).trim()});
+  const s=JSON.stringify(m);if(s===DIRS)return;const d=await fs('GET','/pub/dir');const cur=d?String(U(d.fields).m||''):'';if(cur!==s)await fs('PATCH','/pub/dir',F({m:s,ts:Date.now()}));DIRS=s}catch(e){}}
 let AIC=null;async function loadAI(){try{const d=await fs('GET','/cfg/ai');AIC=d?U(d.fields):{}}catch(e){AIC={}}}
 /* مفتاح جيمناي: يتفحص هنا، وينحفظ مشفّر بمفتاح التوزيع، ويوصل للمشتركين مشفّر ويبقى مخفي */
 function aiPick(L){const ok=L.filter(x=>(x.supportedGenerationMethods||[]).includes('generateContent')).map(x=>String(x.name||'').replace(/^models\//,''));

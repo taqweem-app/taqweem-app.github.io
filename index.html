@@ -752,6 +752,24 @@ body:has(.bmbar){padding-bottom:56px}
 .plsteps li::before{content:counter(st);grid-row:1/3;width:34px;height:34px;border-radius:50%;background:var(--folio);color:var(--gold);display:grid;place-items:center;font-weight:700;font-size:16px}
 .plsteps b{font-size:17px;font-family:var(--serif);line-height:1.4}
 .plsteps span{font-size:14.5px;color:var(--ink2);line-height:1.7}
+/* طلبات التوزيع */
+.shbadge{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;margin-inline-start:6px;border-radius:999px;background:#C0392B;color:#fff;font-size:13px;font-weight:700}
+.modal.shlm{max-width:560px}
+.shli{border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 10px;display:flex;flex-direction:column;gap:4px;background:var(--card)}
+.shli.wait{border-color:var(--gold);box-shadow:0 0 0 3px var(--goldSoft)}
+.shli b{font-size:16px}.shli small{color:var(--ink3);font-size:13px}
+.shst{font-size:14px;font-weight:600;color:var(--brand)}.shli.wait .shst{color:var(--goldDeep)}
+.shli .row{gap:8px;margin-top:6px;flex-wrap:wrap}
+/* أعضاء الفريق برقم الجوال */
+.memh{font-size:14.5px;font-weight:600;color:var(--ink2);margin:4px 0 8px}
+.memr{display:grid;grid-template-columns:120px 1fr;gap:4px 10px;align-items:center;margin:0 0 10px}
+.memn{font-size:14px;color:var(--ink3)}
+.memv{font-size:16px}
+.memp{direction:ltr;text-align:right}
+.mems{grid-column:2;font-size:13.5px;min-height:1em}.mems.ok{color:var(--ok);font-weight:600}.mems.bad{color:var(--bad);font-weight:600}
+.supc{display:flex;flex-wrap:wrap;gap:8px}
+@media (max-width:420px){.memr{grid-template-columns:1fr}.mems{grid-column:1}}
+.shots{display:flex;gap:8px;overflow-x:auto;margin:8px 0}.shots img{height:120px;border-radius:10px;border:1px solid var(--line2)}
 </style></head>
 <body><div id="app"></div><div id="printRoot"></div>
 <noscript>فعّل JavaScript في المتصفح.</noscript>
@@ -1060,6 +1078,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const IC={
+bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
 back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
 plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
 check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -1378,7 +1397,7 @@ function vHome(){
   const trashN=Object.values(DB.visits).filter(v=>v.deleted&&!v.purged&&!v.delBy).length,nm=(typeof acct==='function'&&acct()?(DB.settings.name||'').trim().split(/\s+/)[0]:'')||'',td=fmtDate(today());
   let h='<section class="hero"><div class="pat"></div><div class="in"><div class="tools"><span class="brand">'+IC.shield.replace('<svg','<svg width="18" height="18"')+'<b>بطاقات التقويم</b>'+(PEEK?' استعراض':'')+'</span><span class="row"><span id="savedInd" class="saved"></span>'+(!PEEK&&canInstall()?'<button class="bbtn wide" onclick="installApp()">'+IC.save+'تثبيت التطبيق</button>':'')+'<button class="bbtn wide" onclick="guide()">'+IC.info+'طريقة الاستخدام</button><button class="bbtn" onclick="go({v:\'settings\'})" aria-label="الإعدادات">'+IC.gear+'</button></span></div>';
   h=h.replace('<button class="bbtn wide" onclick="guide()">','<button class="bbtn" onclick="stepFont(-1)" aria-label="تصغير الخط" title="تصغير الخط"><b style="font-size:15px;line-height:1;white-space:nowrap">أ−</b></button><button class="bbtn" onclick="stepFont(1)" aria-label="تكبير الخط" title="تكبير الخط"><b style="font-size:17px;line-height:1;white-space:nowrap">أ+</b></button><button class="bbtn wide" onclick="guide()">');
-  h+='<h1>حيّاك الله'+(nm?' يا أستاذ '+esc(nm):'')+'</h1><div class="date">اليوم '+esc(td.w)+'، <b>'+esc(td.h)+'</b></div><div class="acts"><button class="btn gold" onclick="newVisit()">'+IC.plus+'زيارة جديدة</button>'+'<button class="btn onfolio" onclick="fetchSheet()">'+IC.save+(DB.settings.lastSync?'تحديث الحصص':'جيب الحصص')+'</button>'+(typeof planBtn==='function'?planBtn():'')+(DB.settings.lastSync?'<span class="muted" style="font-size:12px;align-self:center">آخر تحديث '+esc(new Date(DB.settings.lastSync).toLocaleString('ar-SA-u-nu-latn',{day:'numeric',month:'numeric',hour:'numeric',minute:'2-digit'}))+' · نسخة #'+(DB.settings.syncVer||1)+'</span>':'')+subBadge()+(()=>{if(!vs.length||todayList().length)return '';const lv=vs.slice().sort((x,y)=>(y.updated||0)-(x.updated||0))[0];return '<button class="btn onfolio" onclick="go({v:\'visit\',vid:\''+lv.id+'\'})">متابعة '+esc(lv.school||'آخر زيارة')+'</button>';})()+'</div></div></section><div class="wrap">';
+  h+='<h1>حيّاك الله'+(nm?' يا أستاذ '+esc(nm):'')+'</h1><div class="date">اليوم '+esc(td.w)+'، <b>'+esc(td.h)+'</b></div><div class="acts"><button class="btn gold" onclick="newVisit()">'+IC.plus+'زيارة جديدة</button>'+'<button class="btn onfolio" onclick="fetchSheet()">'+IC.save+(DB.settings.lastSync?'تحديث الحصص':'جيب الحصص')+'</button>'+(typeof planBtn==='function'?planBtn():'')+(typeof shareBtn==='function'?shareBtn():'')+(DB.settings.lastSync?'<span class="muted" style="font-size:12px;align-self:center">آخر تحديث '+esc(new Date(DB.settings.lastSync).toLocaleString('ar-SA-u-nu-latn',{day:'numeric',month:'numeric',hour:'numeric',minute:'2-digit'}))+' · نسخة #'+(DB.settings.syncVer||1)+'</span>':'')+subBadge()+(()=>{if(!vs.length||todayList().length)return '';const lv=vs.slice().sort((x,y)=>(y.updated||0)-(x.updated||0))[0];return '<button class="btn onfolio" onclick="go({v:\'visit\',vid:\''+lv.id+'\'})">متابعة '+esc(lv.school||'آخر زيارة')+'</button>';})()+'</div></div></section><div class="wrap">';
   h+=storageBanner(false);
   h+=(typeof shareBanner==='function'?shareBanner():'');h+=(typeof moveBanner==='function'?moveBanner():'');
   h+=newsBanner();
@@ -1501,7 +1520,7 @@ function addInst(){const v=DB.visits[S.vid],L=instances(v,S.cid),x=newInstance(S
 
 
 /* ---------- today: the school of the day, its classes in order, and what is left ---------- */
-const BUILD='2.7 · 4 رجب 1448 هـ 22:34';
+const BUILD='2.8 · 5 رجب 1448 هـ 13:47';
 /* old: العنوان القديم (التطبيق مشفّر في app.enc) · new: العنوان الجديد (التطبيق صفحة عادية index.html) */
 const APP_TARGET='new',APP_FILE=APP_TARGET==='new'?'index.html':'app.enc';
 async function fetchNewApp(){/* returns the fresh app file if it differs from the one this device is using, else null */
@@ -2766,7 +2785,7 @@ function subGate(){if(!DB)return;let g=document.getElementById('gate');const st=
   /* ما نعيد بناء الشاشة لو ما تغيّرت، عشان الضغطة ما تضيع */if(g.dataset.h!==gh){g.dataset.h=gh;g.innerHTML=gh;}}
 async function recheckSub(){const m=$('#gMsg');if(navigator.onLine===false){if(m)m.textContent='يحتاج نت';return;}if(m)m.textContent='لحظة…';DB.sub&&(DB.sub.at=0);srvAt=0;await checkSub();if(!subLocked()){closeModal();toast('اشتراكك مفعّل');cloudSync(true);render();}else{const m2=$('#gMsg');if(m2){const s2=subState();m2.textContent=s2==='clock'?'تاريخ الجهاز لسا غلط، صحّحه وجرّب':s2==='stale'?'ما قدرت أتحقق، تأكد إن النت شغال وجرّب':'ما زال '+(s2==='expired'?'منتهي':'غير مفعّل');}}}
 /* أول دخول بكلمة السر اللي أعطاه منشئ التطبيق: يغيّرها لكلمة يعرفها هو بس */
-function askNewPass(){modal('<h3>تغيير الرقم السري</h3><p>اختر رقم سري جديد. ينحفظ عند منشئ التطبيق عشان لو نسيته يرسله لك.</p><div class="fields"><label class="f">الرقم السري الجديد<input class="inp" id="nP1" type="text" inputmode="numeric" autocomplete="new-password" dir="ltr" style="font-size:20px"></label><label class="f">أعد كتابته<input class="inp" id="nP2" type="text" inputmode="numeric" autocomplete="new-password" dir="ltr" style="font-size:20px"></label></div><p id="nE" style="color:#B23A3A;font-weight:700"></p><div class="acts"><button class="btn primary" id="nGo">حفظ</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>','nudge');
+function askNewPass(){modal('<h3>تغيير الرقم السري</h3><p>اختر رقم سري جديد.</p><div class="fields"><label class="f">الرقم السري الجديد<input class="inp" id="nP1" type="text" inputmode="numeric" autocomplete="new-password" dir="ltr" style="font-size:20px"></label><label class="f">أعد كتابته<input class="inp" id="nP2" type="text" inputmode="numeric" autocomplete="new-password" dir="ltr" style="font-size:20px"></label></div><p id="nE" style="color:#B23A3A;font-weight:700"></p><div class="acts"><button class="btn primary" id="nGo">حفظ</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>','nudge');
   $('#nGo').onclick=async()=>{const a=normPass($('#nP1').value),b=normPass($('#nP2').value);if(a.length<6){$('#nE').textContent='على الأقل ٦ أرقام';return;}if(a!==b){$('#nE').textContent='الرقمين مو نفس بعض';return;}
     if(navigator.onLine===false){$('#nE').textContent='يحتاج نت';return;}$('#nGo').disabled=true;$('#nE').textContent='لحظة…';
     try{const t=await token(false);const j=await fbPost('https://identitytoolkit.googleapis.com/v1/accounts:update?key='+FB.key,{idToken:t,password:a,returnSecureToken:true});
@@ -3207,34 +3226,44 @@ function planNeedHTML(pl){const need=planNeed(pl);if(!need||!pl.rows.some(r=>r.t
 function planIsEn(s){const n=norm(s);return /انجليز|english/.test(n)||n==='e';}
 function planCore(s){return /رياضيات|علوم|لغتي|عربي/.test(norm(s));}
 function planSubjKey(s){const n=bare(s);return /لغتي|عربي/.test(n)?'لغتي':n;}
-function planDistribute(pl){const T=pl.team.slice(),n=T.length,si=T.findIndex(x=>norm(x)===norm(pl.sup||''));if(n<2)return {ok:false};
+function planDistribute(pl,keep){const T=pl.team.slice(),n=T.length,si=T.findIndex(x=>norm(x)===norm(pl.sup||''));if(n<2)return {ok:false};
+  /* keep: الحصص اللي جاية من الملف بأسماء أعضاء تبقى مثل ما هي، ويتوزّع الباقي حولها */
+  const FX=new Map();if(keep)pl.rows.forEach(r=>{if(r.t==='v'&&(r.m||[]).length){const all=r.m.indexOf('*')>=0,ix=all?T.map((_,i)=>i):r.m.map(x=>T.findIndex(t=>norm(t)===norm(x))).filter(i=>i>=0);FX.set(r,{m:r.m.slice(),ix:[...new Set(ix)].sort()});}});
   const days=[...new Set(pl.rows.filter(r=>r.t==='v').map(r=>r.iso))].sort(),prevSub=T.map(()=>new Set()),SH=planShare(pl),INTL=pl.stype==='intl',rep={days:[],left:[],en:[],share:SH},tot=T.map(()=>0);
-  /* رئيس الفريق يحضر مع كل عضو حصة وحدة في بداية الزيارة (أول يوم) بس */
+  /* رئيس الفريق يحضر مع كل عضو حصة وحدة في بداية الزيارة (دليل التقويم ص20): أول يوم، واللي ما لحق عليه يحضر معه في أقرب يوم بعده، ومرة وحدة بس */
+  const JN=T.map(()=>0);
   days.forEach((iso,di)=>{const dayCnt={};pl.rows.forEach(r=>{if(r.t==='v'&&r.iso===iso){const k=planSubjKey(r.subject);dayCnt[k]=(dayCnt[k]||0)+1;}});const rows=pl.rows.filter(r=>r.t==='v'&&r.iso===iso),pers=[...new Set(rows.map(r=>r.p))].sort((a,b)=>perIdx(a)-perIdx(b)),byP=pers.map(p=>rows.filter(r=>r.p===p));
     /* خيارات كل حصة: لكل عضو رقم الفصل أو -1. الفصل لعضو واحد، إلا المشرف مع عضو واحد (حضور مشترك). الإنجليزي للمشرف بس لو فيه مشرف */
     const opts=byP.map(R=>{const out=[],a=new Array(n).fill(-1);(function rec(i){if(i===n){const used={};let joint=0,bad=false;for(let m=0;m<n;m++){const c=a[m];if(c<0)continue;(used[c]=used[c]||[]).push(m);}
-          Object.keys(used).forEach(c=>{const L=used[c];if(L.length>2||(L.length===2&&(si<0||L.indexOf(si)<0||di>0)))bad=true;if(L.length===2)joint++;});if(bad||joint>1)return;out.push(a.slice());return;}
+          Object.keys(used).forEach(c=>{const L=used[c];if(L.length>2||(L.length===2&&(si<0||L.indexOf(si)<0||(di>0&&JN[L[0]===si?L[1]:L[0]]>0))))bad=true;if(L.length===2)joint++;});if(bad||joint>1)return;out.push(a.slice());return;}
         /* الإنجليزي حسب النموذج: يدخل في العالمية بس (لأي عضو)، وفي غيرها ما يتوزع */
         for(let c=-1;c<R.length;c++){if(c>=0&&!INTL&&planIsEn(R[c].subject))continue;a[i]=c;rec(i+1);}a[i]=-1;})(0);
       /* الحضور المشترك في مادة عدد فصولها بعدد الأعضاء أو أكثر يضيّع على أحد فصل (ما يكرر العضو المادة)، فنأجله */
       out.forEach(o=>{o.cv=new Set(o.filter(c=>c>=0)).size;o.js=0;if(si>=0&&o[si]>=0&&o.some((c,m)=>m!==si&&c===o[si])&&(dayCnt[planSubjKey(R[o[si]].subject)]||0)>=n)o.js=1;});
-      out.sort((x,y)=>y.cv-x.cv||x.js-y.js||y.filter(c=>c>=0).length-x.filter(c=>c>=0).length);return out;});
+      out.sort((x,y)=>y.cv-x.cv||x.js-y.js||y.filter(c=>c>=0).length-x.filter(c=>c>=0).length);
+      if(FX.size&&R.some(r=>FX.has(r))){const fxm=new Set();R.forEach(r=>{const f=FX.get(r);if(f)f.ix.forEach(i=>fxm.add(i))});
+        const okO=o=>R.every((r,c)=>{const f=FX.get(r);if(!f)return true;const got=o.map((x,m)=>x===c?m:-1).filter(m=>m>=0).join(',');return got===f.ix.join(',');})&&o.every((x,m)=>!(x>=0&&FX.has(R[x])&&!FX.get(R[x]).ix.includes(m)));
+        const L=out.filter(okO);if(L.length)return L;
+        const f0=new Array(n).fill(-1);R.forEach((r,c)=>{const f=FX.get(r);if(f)f.ix.forEach(m=>{if(f0[m]<0)f0[m]=c})});f0.fx=true;f0.cv=0;f0.js=0;return [f0];}
+      return out;});
     let best=null,bestS=-1e9;const pick=[],sub=T.map(()=>new Set()),tch=T.map(()=>new Set());let nodes=0;
     const score=()=>{let s=0;const cnt=new Array(n).fill(0),teach=new Set(),jn=new Array(n).fill(0);let cov=0;
       pick.forEach((o,k)=>{const R=byP[k],seenC=new Set();o.forEach((c,m)=>{if(c<0)return;cnt[m]++;teach.add(norm(R[c].teacher));if(!seenC.has(c)){seenC.add(c);cov++;}
           if(prevSub[m].has(planSubjKey(R[c].subject)))s-=6;});
-        if(si>=0&&o[si]>=0)o.forEach((c,m)=>{if(m!==si&&c===o[si]){jn[m]++;s+=(jn[m]===1?100+(planCore(R[c].subject)?5:0)+(8-perIdx(pers[k])):-40);}});
+        if(si>=0&&o[si]>=0)o.forEach((c,m)=>{if(m!==si&&c===o[si]){jn[m]++;s+=(jn[m]===1&&JN[m]===0?100-25*di+(planCore(R[c].subject)?5:0)+(8-perIdx(pers[k])):-40);}});
 });
       /* كل فصل يتغطى أهم من تبكير الحضور المشترك */ /* نصيب العضو (٥ أو ٦ في الزيارة كلها): اللي يزيد عليه ينخصم */cnt.forEach((x,m)=>{const over=tot[m]+x-SH;if(over>0)s-=60*over;});
       return s+12*teach.size+25*cov-4*(Math.max.apply(null,cnt)-Math.min.apply(null,cnt));};
     (function dfs(k){if(k===byP.length){nodes++;const s=score();if(s>bestS){bestS=s;best=pick.map(o=>o.slice());}return;}
       if(++nodes>PLAN_NODES)return;const R=byP[k];
       for(const o of opts[k]){if(nodes>PLAN_NODES)return;let ok=true;const addS=[],addT=[];
-        for(let m=0;m<n&&ok;m++){const c=o[m];if(c<0)continue;const sk=planSubjKey(R[c].subject),tk=norm(R[c].teacher);if(sub[m].has(sk)||tch[m].has(tk))ok=false;}
+        if(!o.fx)for(let m=0;m<n&&ok;m++){const c=o[m];if(c<0||FX.has(R[c]))continue;const sk=planSubjKey(R[c].subject),tk=norm(R[c].teacher);if(sub[m].has(sk)||tch[m].has(tk))ok=false;}
         if(!ok)continue;o.forEach((c,m)=>{if(c<0)return;const sk=planSubjKey(R[c].subject),tk=norm(R[c].teacher);sub[m].add(sk);tch[m].add(tk);addS.push([m,sk]);addT.push([m,tk]);});
         pick.push(o);dfs(k+1);pick.pop();addS.forEach(([m,x])=>sub[m].delete(x));addT.forEach(([m,x])=>tch[m].delete(x));}})(0);
     const cnt=T.map(()=>0);rows.forEach(r=>{r.m=[]});
     (best||[]).forEach((o,k)=>o.forEach((c,m)=>{if(c<0)return;const r=byP[k][c];if(r.m.indexOf(T[m])<0)r.m.push(T[m]);cnt[m]++;prevSub[m].add(planSubjKey(r.subject));}));
+    if(si>=0)(best||[]).forEach(o=>{if(o[si]>=0)o.forEach((c,m)=>{if(m!==si&&c===o[si])JN[m]++;});});
+    rows.forEach(r=>{const f=FX.get(r);if(f){if(!r.m.length)f.ix.forEach(m=>{cnt[m]++;prevSub[m].add(planSubjKey(r.subject))});r.m=f.m.slice();}});
     const covT=new Set(rows.filter(r=>r.m.length).map(r=>norm(r.teacher)));
     rows.filter(r=>!r.m.length).forEach(r=>{if(!INTL&&planIsEn(r.subject))rep.en.push({iso,r});else rep.left.push({iso,r,seen:covT.has(norm(r.teacher))});});
     cnt.forEach((x,m)=>{tot[m]+=x});const inS=rows.filter(r=>INTL||!planIsEn(r.subject));rep.days.push({iso,cnt,total:inS.length,done:inS.filter(r=>r.m.length).length});});
@@ -3266,7 +3295,7 @@ function planParseXlsx(buf){const X=xlsxCells(buf),S1=v=>pTrim(String(v).split('
     const mem=g(r,'عضو الفريق'),M=!mem?[]:(/كامل/.test(mem)||mem==='الكل'||mem==='الجميع')?['*']:mem.split(/\s*(?:\+|،|,|\/)\s*/).map(pTrim).filter(Boolean);
     if(typ==='نشاط'){if(!sub){out.warn.push('سطر '+r+': اسم النشاط ناقص');continue;}out.rows.push({t:'a',iso,p,text:sub,m:M,line:r});continue;}
     const row={t:'v',iso,p,subject:sub,grade:g(r,'الصف').replace(/\s*(الابتدائي|المتوسط|الثانوي)$/,''),section:g(r,'الفصل'),teacher:tch,nid:pDig(g(r,'السجل المدني')).replace(/\s/g,''),m:M,line:r};
-    if(!row.subject||!row.grade||!row.teacher){out.warn.push('سطر '+r+': ناقص (المادة أو الصف أو المعلم)');continue;}
+    if(!row.subject||!row.grade||!row.teacher){out.warn.push('سطر '+r+': ناقص ('+[!row.subject?'المادة':'',!row.grade?'الصف':'',!row.teacher?'المعلم':''].filter(Boolean).join(' و')+')، أضفته بالأحمر عشان تكمّله');}
     if(row.nid&&!/^\d{10}$/.test(row.nid)){out.warn.push('سطر '+r+': السجل المدني «'+row.nid+'» مو 10 أرقام، وانشال');row.nid='';}
     out.rows.push(row);}
   out.dist=out.rows.some(r=>r.m.length);return out;}
@@ -3294,14 +3323,18 @@ function planHome(){if(!planOn())return;const L=Object.values(plans()).sort((a,b
   $('#plSolo').onclick=()=>planForm(null,true);$('#plTeam').onclick=()=>planForm(null,false);$('#plHow').onclick=planGuide;document.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{PL=plans()[b.dataset.pl];planEdit();});}
 /* شرح التوزيع خطوة خطوة */
 function planGuide(){const st=[['اختر «زيارة مع فريق»','من زر «جدول زيارة» في الصفحة الرئيسية.'],
-  ['اكتب بيانات المدرسة','اسم المدرسة، وتاريخ أول يوم، والمرحلة، ونوع المدرسة وحالتها، وأسماء الفريق، ورئيس الفريق إن وجد.'],
-  ['أضف الحصص','اضغط «أرفق ملف» (إكسل أو صورة أو PDF)، أو «صوّر الجدول» بالكاميرا، وتنزل الحصص كلها مع أسماء الفريق. أو أضفها بيدك وحدة وحدة.'],
-  ['اضغط «وزّع»','التطبيق يوزّع الحصص بالعدل: لكل عضو 5 حصص (6 في العالمية)، ورئيس الفريق يحضر مع كل عضو حصة في أول يوم، وما تتكرر مادة ولا معلم على نفس العضو، والإنجليزي في العالمية بس.'],
+  ['اكتب بيانات المدرسة والفريق','اسم المدرسة، وتاريخ أول يوم، والمرحلة، ونوع المدرسة وحالتها. وبعدها رقم جوال كل عضو ويطلع اسمه، ثم اختر رئيس الفريق من الأسماء.'],
+  ['أضف الحصص','اضغط «أرفق ملف» واختر ملف أو أكثر (إكسل أو صور أو PDF)، أو «صوّر الجدول» وصوّر كل صفحاته. تنزل الحصص كلها في مراجعة وحدة، والناقص يطلع بالأحمر عشان تكمّله. أو أضفها بيدك.'],
+  ['اضغط «وزّع»','التطبيق يوزّع الحصص بالعدل: لكل عضو 5 حصص (6 في العالمية)، ورئيس الفريق يحضر مع كل عضو حصة وحدة في بداية الزيارة، وما تتكرر مادة ولا معلم على نفس العضو، والإنجليزي في العالمية بس.'],
   ['راجع النتيجة واعتمد','تقدر تغيّر صاحب أي حصة بيدك، وبعدها اضغط «اعتمد» وتنزل حصصك عندك.'],
   ['أرسل لفريقك','اكتب أرقام جوالاتهم مرة وحدة، وتوصل لكل واحد دعوة فيها حصصه بس، ويضغط «استلم حصصي».'],
   ['التعديل بعدين','لو عدّلت أو حذفت شي، يوصلهم ويشوفون وش تغيّر قبل ما يوافقون، وأنت تشوف رد كل واحد.']];
   modal('<div class="evband"><h3>كيف يشتغل التوزيع؟</h3><p>من الملف إلى أجهزة الفريق</p></div><div class="evbody"><ol class="plsteps">'+st.map(x=>'<li><b>'+x[0]+'</b><span>'+x[1]+'</span></li>').join('')+'</ol></div><div class="evfoot"><button class="btn primary" id="pgOk">فهمت</button></div>','evm3 pgmodal');
   $('#pgOk').onclick=()=>planHome();}
+/* دليل الأعضاء من لوحة منشئ التطبيق: رقم الجوال (تجزئة) ← الاسم */
+let DIRM=null;function dirH(p){const h=nacl.hash(new TextEncoder().encode('tq-dir|'+p));let x='';for(let i=0;i<12;i++)x+=h[i].toString(16).padStart(2,'0');return x}
+async function dirName(ph){try{if(!DIRM||Date.now()-DIRM.at>6e5){const d=await fsReq('GET','/pub/dir');DIRM={m:d?JSON.parse(UF(d.fields).m||'{}'):{},at:Date.now()};}}catch(e){if(!DIRM)return {err:'net'}}
+  const n=DIRM.m[dirH(ph)];return n?{name:n}:{err:'none'};}
 function planForm(pl,solo0){const isNew=!pl,me=pTrim(DB.settings.name),p=pl||{school:'',start:today(),stage:'p',solo:solo0!==false,team:[me].filter(Boolean),sup:''};
   const team=p.team.slice();
   modal('<h3>'+(isNew?'جدول جديد':'بيانات الجدول')+'</h3><div class="fields"><label class="f" style="grid-column:1/-1">اسم المدرسة<input class="inp" id="pl_school" value="'+esc(p.school)+'" placeholder="مثال: ابتدائية الملك فهد"></label>'+
@@ -3310,33 +3343,59 @@ function planForm(pl,solo0){const isNew=!pl,me=pTrim(DB.settings.name),p=pl||{sc
     '<label class="f">نوع المدرسة<select class="inp" id="pl_stype"><option value="">اختر</option>'+Object.entries(STYPE).map(([k,t])=>'<option value="'+k+'"'+(p.stype===k?' selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
     '<label class="f">حالة المدرسة<select class="inp" id="pl_sstat"><option value="">اختر</option>'+Object.entries(SSTAT).map(([k,t])=>'<option value="'+k+'"'+(p.sstat===k?' selected':'')+'>'+t+'</option>').join('')+'</select></label></div>'+
     '<div class="seg" style="margin:12px 0 8px"><button id="pl_m1" class="'+(p.solo?'on':'')+'">لي أنا بس</button><button id="pl_m0" class="'+(!p.solo?'on':'')+'">لي ولفريقي</button></div>'+
-    '<div id="pl_team" style="display:'+(p.solo?'none':'block')+'"><label class="f">أسماء الفريق (كل اسم في سطر، واسمك أول واحد)<textarea class="inp" id="pl_names" rows="4">'+esc(team.join('\n'))+'</textarea></label>'+
-    '<label class="f" style="margin-top:8px">رئيس الفريق (اختياري: يحضر مع كل عضو حصة في أول يوم)<select class="inp" id="pl_sup"></select></label></div>'+
+    '<div id="pl_team" style="display:'+(p.solo?'none':'block')+'"><textarea id="pl_names" hidden>'+esc(team.join('\n'))+'</textarea>'+
+    '<div class="memh">أعضاء الفريق: اكتب رقم جوال كل عضو ويطلع اسمه</div><div id="pl_mem"></div>'+
+    '<div class="memh" style="margin-top:12px">رئيس الفريق (يحضر مع كل عضو حصة وحدة في بداية الزيارة)</div><div class="supc" id="pl_supc"></div><select id="pl_sup" hidden></select></div>'+
     '<p class="rerr" id="pl_err"></p><div class="acts"><button class="btn primary" id="pl_go">'+(isNew?'التالي':'حفظ')+'</button><button class="btn ghost" id="pl_x">إلغاء</button></div>','nudge');
   let solo=p.solo;const names=()=>[...new Set($('#pl_names').value.split(/\n|،|,/).map(pTrim).filter(Boolean))];
-  const drawSup=()=>{const N=names(),cur=$('#pl_sup').value||p.sup||'';$('#pl_sup').innerHTML='<option value="">بدون مشرف</option>'+N.map(x=>'<option'+(norm(x)===norm(cur)?' selected':'')+'>'+esc(x)+'</option>').join('');};drawSup();$('#pl_names').onchange=drawSup;
+  let supV=p.sup||'';
+  const drawSup=()=>{const N=names();if(supV&&!N.some(x=>norm(x)===norm(supV)))supV='';$('#pl_sup').innerHTML='<option value="">بدون</option>'+N.map(x=>'<option'+(norm(x)===norm(supV)?' selected':'')+'>'+esc(x)+'</option>').join('');
+    $('#pl_supc').innerHTML=N.map(x=>'<button type="button" class="aqb'+(norm(x)===norm(supV)?' on':'')+'" data-sv="'+esc(x)+'">'+esc(x)+'</button>').join('')+'<button type="button" class="aqb'+(!supV?' on':'')+'" data-sv="">بدون</button>';
+    $('#pl_supc').querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>{supV=b.dataset.sv;drawSup();});};
+  /* خانات الأعضاء: الأول أنت، والباقي برقم الجوال */
+  const myPh=(()=>{try{return String(acctEmail()||'').split('@')[0]}catch(e){return ''}})(),PH=Object.assign({},p.phones||{});
+  const ORD=['الأول','الثاني','الثالث','الرابع','الخامس','السادس'];
+  const M=[{name:team[0]||me||'أنا',ph:myPh,me:1}].concat(team.slice(1).map(n=>({name:n,ph:PH[n]||''})));while(M.length<4)M.push({name:'',ph:''});
+  const sync=()=>{$('#pl_names').value=M.filter(m=>m.name).map(m=>m.name).join('\n');drawSup();};
+  const drawMem=()=>{$('#pl_mem').innerHTML=M.map((m,i)=>'<div class="memr'+(m.me?' me':'')+'"><span class="memn">العضو '+(ORD[i]||(i+1))+(m.me?' (أنت)':i>=3?' إن وجد':'')+'</span>'+
+      (m.me?'<b class="memv">'+esc(m.name)+'</b>':'<input class="inp memp" data-mi="'+i+'" inputmode="tel" dir="ltr" autocomplete="off" placeholder="05xxxxxxxx" value="'+esc(m.ph||'')+'"><span class="mems'+(m.err?' bad':m.name?' ok':'')+'" id="ms'+i+'">'+(m.err?esc(m.err):m.name?'✓ '+esc(m.name):'')+'</span>')+'</div>').join('')+
+      (M.length<6?'<button type="button" class="btn ghost sm" id="pl_more">'+IC.plus+'عضو زيادة</button>':'');
+    $('#pl_mem').querySelectorAll('.memp').forEach(inp=>{const i=+inp.dataset.mi;let tm;inp.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>look(i,inp.value),350);};});
+    const mo=$('#pl_more');if(mo)mo.onclick=()=>{M.push({name:'',ph:''});drawMem();};};
+  const setSt=(i,cls,t)=>{const e=$('#ms'+i);if(e){e.className='mems'+(cls?' '+cls:'');e.textContent=t;}};
+  const look=async(i,v)=>{const m=M[i],d=cDig(String(v||'')).replace(/\D/g,'');m.ph=d;m.err='';const pe=$('#pl_err');if(pe)pe.textContent='';
+    if(!d){m.name='';setSt(i,'','');return sync();}
+    if(d.length<10){m.name='';setSt(i,'','');return sync();}
+    if(!/^05\d{8}$/.test(d)){m.name='';m.err='رقم غير صحيح، لازم يبدأ بـ05 ويكون 10 أرقام';setSt(i,'bad',m.err);return sync();}
+    if(d===myPh){m.name='';m.err='هذا رقمك أنت';setSt(i,'bad',m.err);return sync();}
+    setSt(i,'','أدوّر…');const r=await dirName(d);if(M[i]!==m||m.ph!==d)return;
+    if(r.name){if(M.some((x,k)=>k!==i&&x.name&&norm(x.name)===norm(r.name))){m.name='';m.err='هذا العضو مضاف من قبل';setSt(i,'bad',m.err);return sync();}m.name=r.name;setSt(i,'ok','✓ '+r.name);}
+    else{m.name='';m.err=r.err==='net'?'ما قدرت أتحقق، تأكد من النت':'ما فيه عضو مشترك بهالرقم';setSt(i,'bad',m.err);}sync();};
+  drawMem();sync();
+  const memOk=()=>!M.some(m=>!m.me&&m.ph&&!m.name);
   $('#pl_m1').onclick=()=>{solo=true;$('#pl_m1').className='on';$('#pl_m0').className='';$('#pl_team').style.display='none';};
   $('#pl_m0').onclick=()=>{solo=false;$('#pl_m0').className='on';$('#pl_m1').className='';$('#pl_team').style.display='block';drawSup();};
   $('#pl_x').onclick=()=>{if(isNew)closeModal();else planEdit();};
   $('#pl_go').onclick=()=>{const err=m=>{$('#pl_err').textContent=m},school=pTrim($('#pl_school').value),start=$('#f_date').value,stage=$('#pl_stage').value,N=solo?[me||'أنا']:names();
-    if(!school)return err('اكتب اسم المدرسة');if(!start)return err('اختر التاريخ');if(!solo&&N.length<2)return err('اكتب أسماء الفريق (اثنين أو أكثر)، أو اختر «لي أنا بس»');
+    if(!school)return err('اكتب اسم المدرسة');if(!start)return err('اختر التاريخ');if(!solo&&!memOk())return err('فيه رقم ما تعرّفت عليه، صحّحه أو امسحه');if(!solo&&N.length<2)return err('أضف عضو واحد على الأقل برقم جواله، أو اختر «لي أنا بس»');
+    const phs=Object.assign({},(pl&&pl.phones)||{});M.forEach(m=>{if(!m.me&&m.name&&m.ph)phs[m.name]=m.ph;});
     const dupP=Object.values(plans()).find(x=>(!pl||x.id!==pl.id)&&norm(x.school)===norm(school)&&Math.abs(new Date(x.start+'T12:00')-new Date(start+'T12:00'))<=10*864e5);
     if(dupP){PL=dupP;closeModal(true);planEdit();return toast('هذي المدرسة عندك جدولها من قبل، وفتحته لك');}
     if(pl){if(pl.start!==start&&pl.rows.length){const d=Math.round((new Date(start+'T12:00')-new Date(pl.start+'T12:00'))/864e5);pl.rows.forEach(r=>{r.iso=addDays(r.iso,d)});}
-      Object.assign(pl,{school,start,stage,stype:$('#pl_stype').value,sstat:$('#pl_sstat').value,solo,team:N,sup:solo?'':$('#pl_sup').value,supOk:!solo,me:N[0]});if(!solo)pl.rows.forEach(r=>{r.m=(r.m||[]).filter(x=>x==='*'||N.some(y=>norm(y)===norm(x)))});PL=pl;planSave();return planEdit();}
-    PL={id:uid(),school,start,stage,stype:$('#pl_stype').value,sstat:$('#pl_sstat').value,solo,team:N,sup:solo?'':$('#pl_sup').value,supOk:!solo,me:N[0],rows:[],created:Date.now(),updated:Date.now(),applied:0};planSave();planEdit();};}
+      Object.assign(pl,{school,start,stage,stype:$('#pl_stype').value,sstat:$('#pl_sstat').value,solo,team:N,sup:solo?'':supV,supOk:!solo,me:N[0],phones:phs});if(!solo)pl.rows.forEach(r=>{r.m=(r.m||[]).filter(x=>x==='*'||N.some(y=>norm(y)===norm(x)))});PL=pl;planSave();return planEdit();}
+    PL={id:uid(),school,start,stage,stype:$('#pl_stype').value,sstat:$('#pl_sstat').value,solo,team:N,sup:solo?'':supV,supOk:!solo,me:N[0],phones:phs,rows:[],created:Date.now(),updated:Date.now(),applied:0};planSave();planEdit();};}
 function planEdit(){const pl=PL;if(!pl)return;const days=planDays(pl),iss=planIssues(pl),bad=new Set(iss.map(x=>x.id));
   const chip=r=>pl.solo?'':'<small class="plm'+((r.m||[]).length?'':' none')+'">'+((r.m||[]).length?esc((r.m||[]).map(x=>x==='*'?'الفريق كامل':x.split(' ')[0]).join(' + ')):'بدون عضو')+'</small>';
   const list=days.map(iso=>{const rs=pl.rows.filter(r=>r.iso===iso).sort((a,b)=>perIdx(a.p)-perIdx(b.p)||(a.t<b.t?1:-1));if(!rs.length)return '';
     return '<div class="plday"><b>'+esc(planDayLbl(iso))+'</b>'+rs.map(r=>'<button class="plrow'+(r.t==='a'?' act':'')+(bad.has(r.id)?' bad':'')+'" data-r="'+esc(r.id)+'"><i>'+esc(r.p)+'</i><span>'+esc(planRowLbl(r))+'</span>'+chip(r)+'</button>').join('')+'</div>';}).join('');
   const nV=pl.rows.filter(r=>r.t==='v').length;
-  modal('<h3>'+esc(pl.school)+'</h3><p class="muted" style="margin-top:-4px">'+esc(STAGES[pl.stage])+(pl.stype?' · '+STYPE[pl.stype]:'')+(pl.sstat?' · '+SSTAT[pl.sstat]:'')+' · يبدأ '+esc(fmtDate(pl.start).w+' '+fmtDate(pl.start).h)+(pl.solo?' · لي أنا بس':' · الفريق: '+esc(pl.team.map(x=>x.split(' ')[0]).join('، '))+(pl.sup?' · المشرف: '+esc(pl.sup.split(' ')[0]):''))+' <a href="#" id="plInfo">تعديل</a></p>'+
+  modal('<h3>'+esc(pl.school)+'</h3><p class="muted" style="margin-top:-4px">'+esc(STAGES[pl.stage])+(pl.stype?' · '+STYPE[pl.stype]:'')+(pl.sstat?' · '+SSTAT[pl.sstat]:'')+' · يبدأ '+esc(fmtDate(pl.start).w+' '+fmtDate(pl.start).h)+(pl.solo?' · لي أنا بس':' · الفريق: '+esc(pl.team.map(x=>x.split(' ')[0]).join('، '))+(pl.sup?' · رئيس الفريق: '+esc(pl.sup.split(' ')[0]):''))+' <a href="#" id="plInfo">تعديل</a></p>'+
     '<div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn primary sm" id="plAdd">'+IC.plus+'أضف حصة</button><button class="btn sm" id="plFile">'+IC.open+'أرفق ملف</button><button class="btn sm" id="plPhoto">'+IC.cam+'صوّر الجدول</button>'+(pl.solo||!nV?'':'<button class="btn sm" id="plDist">وزّع تلقائي</button>')+(pl.solo||!nV?'':'<button class="btn sm" id="plShare">أرسل لفريقك</button>')+'</div>'+
     planNeedHTML(pl)+(iss.length?'<div class="plwarn"><b>يحتاج تصحيح ('+iss.length+')</b>'+iss.slice(0,6).map(x=>'<div>'+esc(x.t)+'</div>').join('')+'</div>':'')+
     (list||'<p class="muted" style="margin:14px 0">ما فيه حصص للحين. اضغط «أضف حصة»، أو «أرفق ملف» (إكسل أو صورة أو PDF)، أو «صوّر الجدول».</p>')+
     '<div class="acts"><button class="btn gold" id="plGo"'+(pl.rows.length&&!iss.length?'':' disabled')+'>'+IC.check+'احفظ ونزّل حصصي</button>'+(pl.rows.length?'<button class="btn" id="plPdf">PDF</button><button class="btn" id="plXls">إكسل</button>':'')+'<button class="btn ghost" id="plDel">حذف الجدول</button><button class="btn ghost" onclick="closeModal()">إغلاق</button></div>'+
     (pl.applied?'<p class="muted" style="font-size:12.5px;margin-top:6px">آخر حفظ: '+esc(new Date(pl.applied).toLocaleString('ar-SA-u-nu-latn',{day:'numeric',month:'numeric',hour:'numeric',minute:'2-digit'}))+(pl.updated>pl.applied+500?' · <b style="color:#B8860B">فيه تعديلات ما انحفظت</b>':'')+'</p>':''),'plmodal');
-  $('#plInfo').onclick=e=>{e.preventDefault();planForm(pl);};$('#plAdd').onclick=()=>planRow(null);$('#plFile').onclick=planPickFile;const ph=$('#plPhoto');if(ph)ph.onclick=planPhoto;
+  $('#plInfo').onclick=e=>{e.preventDefault();planForm(pl);};$('#plAdd').onclick=()=>planRow(null);$('#plFile').onclick=planPickFile;const ph=$('#plPhoto');if(ph)ph.onclick=()=>planPhoto();
   const d=$('#plDist');if(d)d.onclick=planDistUI;const sh=$('#plShare');if(sh)sh.onclick=()=>{if(planIssues(pl).length)return toast('صحّح الأسطر المعلّمة أول');planShareUI();};const g=$('#plGo');if(g)g.onclick=planApply;const pp=$('#plPdf');if(pp)pp.onclick=planPDF;const px=$('#plXls');if(px)px.onclick=planXlsx;
   $('#plDel').onclick=planDelete;document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>planRow(pl.rows.find(r=>r.id===b.dataset.r)));}
 function planRow(row){const pl=PL,days=planDays(pl),last=pl.rows[pl.rows.length-1],r=row||{t:'v',iso:(last&&last.iso)||days[0],p:(last&&last.p)||PERIODS[0],subject:'',grade:'',section:'',teacher:'',nid:'',text:'',m:[]};
@@ -3375,24 +3434,41 @@ function planAskInfo(then){const pl=PL,sel={stype:pl.stype||'',sstat:pl.sstat||'
   $('#aqX').onclick=planEdit;
   $('#aqOk').onclick=()=>{if(!sel.stype)return $('#aqErr').textContent='اختر نوع المدرسة';if(!sel.sstat)return $('#aqErr').textContent='اختر حالة المدرسة';if(!pl.solo&&!sel.sup)return $('#aqErr').textContent='اختر رئيس الفريق، أو «بدون رئيس فريق»';
     pl.stype=sel.stype;pl.sstat=sel.sstat;if(!pl.solo){pl.sup=sel.sup==='-'?'':sel.sup;pl.supOk=true;}planSave();then();};}
-function planDistUI(){const pl=PL;if(planInfoMissing(pl))return planAskInfo(planDistUI);const had=pl.rows.some(r=>r.t==='v'&&(r.m||[]).length);
+function planDistUI(){const pl=PL;if(planInfoMissing(pl))return planAskInfo(planDistUI);let KEEP=false;const had=pl.rows.some(r=>r.t==='v'&&(r.m||[]).length);
   const run=()=>{modal('<h3>لحظة، أوزّع الحصص…</h3><p>أجرّب كل الاحتمالات عشان أطلع أفضل توزيع.</p>','nudge');setTimeout(run2,60);};
-  const run2=()=>{const rep=planDistribute(pl);planSave();const T=pl.team;
+  const run2=()=>{const rep=planDistribute(pl,KEEP);planSave();const T=pl.team;
     modal('<h3>نتيجة التوزيع</h3>'+rep.days.map(d=>'<div class="plday"><b>'+esc(planDayLbl(d.iso))+' · '+d.done+' من '+d.total+' حصة</b><div class="muted">'+T.map((n,i)=>esc(n.split(' ')[0])+': '+d.cnt[i]).join(' · ')+'</div></div>').join('')+
       (rep.tot?'<div class="plday"><b>نصيب كل عضو في الزيارة (المطلوب '+rep.share+')</b><div class="muted">'+T.map((n,i)=>esc(n.split(' ')[0])+': '+rep.tot[i]+(rep.tot[i]>rep.share?' (زيادة)':rep.tot[i]<rep.share?' (أقل)':' ✓')).join(' · ')+'</div></div>':'')+
       (rep.en&&rep.en.length?'<div class="plneed"><b>حصص الإنجليزي ('+rep.en.length+') ما تتوزع</b><div class="muted" style="font-size:13px">حسب النموذج، الإنجليزي خاص بالمدارس العالمية.</div></div>':'')+
       (rep.left.length?'<div class="plwarn"><b>حصص بدون أحد ('+rep.left.length+')</b>'+rep.left.map(x=>'<div>'+esc(planDayLbl(x.iso)+' · '+x.r.p+': '+planRowLbl(x.r))+(x.seen?' <small>(معلمها ينزار في حصة ثانية)</small>':' <small><b>(معلمها ما ينزار)</b></small>')+'</div>').join('')+'</div>':'<p class="safe">'+IC.shield+'<span>كل الحصص انغطّت.</span></p>')+
       '<p class="muted" style="font-size:13px">تقدر تغيّر عضو أي حصة بالضغط عليها.</p><div class="acts"><button class="btn primary" id="dOk">تمام</button></div>','nudge');$('#dOk').onclick=planEdit;};
-  if(!had)return run();modal('<h3>توزيع من جديد؟</h3><p>التوزيع الحالي ينمسح ويتوزّع من جديد.</p><div class="acts"><button class="btn primary" id="dY">وزّع من جديد</button><button class="btn ghost" id="dN">إلغاء</button></div>','nudge');$('#dY').onclick=run;$('#dN').onclick=planEdit;}
+  if(!had)return run();const fx=pl.rows.filter(r=>r.t==='v'&&(r.m||[]).length).length,all=pl.rows.filter(r=>r.t==='v').length;
+  modal('<h3>فيه حصص لها أعضاء</h3><p>'+fx+' من '+all+' حصة محدد لها عضو (من الملف أو منك). وش تبي؟</p><div class="ways"><button class="way" id="dK"><b>خلّها ووزّع الباقي</b><span>الحصص اللي لها أعضاء تبقى مثل ما هي، والتطبيق يوزّع الحصص الفاضية بس.</span></button><button class="way" id="dY"><b>وزّع الكل من جديد</b><span>التطبيق يقترح توزيع كامل، واللي محدد قبل يتغيّر.</span></button></div><div class="acts"><button class="btn ghost" id="dN">إلغاء</button></div>','nudge');
+  $('#dK').onclick=()=>{KEEP=true;run();};$('#dY').onclick=()=>{KEEP=false;run();};$('#dN').onclick=planEdit;}
 
 /* ---------- إرفاق ملف الإكسل ---------- */
 /* أرفق ملف: إكسل النموذج يتقرا هنا مباشرة، وأي شي ثاني (صورة، PDF، إكسل بشكل ثاني) يقراه الذكاء الاصطناعي */
-function planPickFile(){const i=document.createElement('input');i.type='file';i.accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/*,application/pdf,.pdf';
-  i.onchange=async()=>{const f=i.files[0];if(!f)return;const nm=(f.name||'').toLowerCase(),ty=f.type||'';
-    if(/^image\//.test(ty)||/\.(jpe?g|png|heic|webp)$/.test(nm)){let b64;try{b64=await planShrink(f,1800)}catch(e){return toast('ما قدرت أفتح الصورة')}return planReadAI({mt:'image/jpeg',data:b64});}
-    if(ty==='application/pdf'||/\.pdf$/.test(nm)){if(f.size>14e6)return toast('الملف كبير، صوّر الجدول بدل');const b=new Uint8Array(await f.arrayBuffer());let bin='';for(let k=0;k<b.length;k+=32768)bin+=String.fromCharCode.apply(null,b.subarray(k,k+32768));return planReadAI({mt:'application/pdf',data:btoa(bin)});}
-    const rd=new FileReader();rd.onload=()=>planGotFile(rd.result);rd.readAsArrayBuffer(f);};filePick(i);}
-function planGotFile(buf){let F;try{F=planParseXlsx(buf)}catch(e){
+function planPickFile(){const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/*,application/pdf,.pdf';
+  i.onchange=()=>{const L=[...i.files];if(L.length)planReadFiles(L);};filePick(i);}
+/* يقرأ ملف أو أكثر بالمرة: إكسل النموذج يتقرا هنا، والباقي (صور، PDF، إكسل بشكل ثاني) يروح للذكاء الاصطناعي بطلب واحد، وبعدها ينضم كله في مراجعة وحدة */
+async function planReadFiles(files){const Fs=[],ai=[],bad=[];
+  for(const f of files){const nm=(f.name||'').toLowerCase(),ty=f.type||'';
+    try{if(/^image\//.test(ty)||/\.(jpe?g|png|heic|heif|webp)$/.test(nm)){ai.push({mt:'image/jpeg',data:await planShrink(f,1800)});continue;}
+      if(ty==='application/pdf'||/\.pdf$/.test(nm)){if(f.size>14e6){bad.push((f.name||'ملف')+': كبير، صوّره بدل');continue;}const b=new Uint8Array(await f.arrayBuffer());let bin='';for(let k=0;k<b.length;k+=32768)bin+=String.fromCharCode.apply(null,b.subarray(k,k+32768));ai.push({mt:'application/pdf',data:btoa(bin)});continue;}
+      const buf=await f.arrayBuffer();try{const F=planParseXlsx(buf);F.name=f.name;Fs.push(F);}catch(e){let t='';if(String(e&&e.message)==='notpl'){try{t=xlsxText(buf)}catch(x){}}if(t)ai.push({text:t});else bad.push((f.name||'ملف')+': ما قدرت أقرأه');}}
+    catch(e){bad.push((f.name||'ملف')+': ما قدرت أفتحه');}}
+  const fin=AF=>{const all=Fs.concat(AF?[AF]:[]);if(!all.length){return toast(bad[0]||'ما لقيت حصص في الملفات');}
+    const F=planMergeF(all);F.warn=bad.concat(F.warn);if(!F.rows.length){modal('<h3>ما لقيت حصص</h3>'+(F.warn.length?'<div class="plwarn">'+F.warn.slice(0,8).map(w=>'<div>'+esc(w)+'</div>').join('')+'</div>':'')+'<div class="acts"><button class="btn primary" id="pe">رجوع</button></div>','nudge');$('#pe').onclick=planEdit;return;}
+    planUseParsed(F);};
+  if(ai.length)return planReadAI(ai,fin);fin(null);}
+/* دمج أكثر من ملف لنفس المدرسة: الأسطر تنضم، وملف مدرسة ثانية ينشال مع تنبيه */
+function planMergeF(L){if(L.length===1)return L[0];const pl=PL,base=pTrim((L.find(F=>pTrim(F.school))||{}).school||pl.school||''),out={school:base,stage:'',start:'',rows:[],warn:[]};
+  L.forEach((F,k)=>{const tag=L.length>1?'ملف '+(k+1)+': ':'';
+    if(F.school&&base&&norm(F.school)!==norm(base)&&norm(F.school)!==norm(pl.school)){out.warn.push(tag+'مدرسة ثانية «'+F.school+'»، ما أضفت حصصها. سوّ لها جدول لحالها.');return;}
+    if(!out.stage&&F.stage)out.stage=F.stage;if(!out.start&&F.start)out.start=F.start;
+    F.warn.forEach(w=>out.warn.push(tag+w));F.rows.forEach(r=>out.rows.push(Object.assign({},r,{line:tag?(k+1)+'/'+r.line:r.line})));});
+  return out;}
+function planGotFile(buf){let F;try{F=planParseXlsx(buf)}catch(e){/* قديم: ملف وحد */
     /* إكسل مو على النموذج: نرسل محتواه نص للذكاء الاصطناعي */
     if(String(e&&e.message)==='notpl'){let t='';try{t=xlsxText(buf)}catch(x){}if(t)return planReadAI({text:t});}
     return toast('ما قدرت أقرأ الملف. أرسل ملف إكسل أو صورة أو PDF.');}
@@ -3550,7 +3626,7 @@ async function shareFetch(force){if(!acct()||navigator.onLine===false||subLocked
   /* المقبولة اللي تحدّثت: لو التعديل يخصه ينتظر موافقته، ولو ما يخصه يتحدّث بهدوء */
   Object.values(S0).forEach(x=>{if(x.gone||x.st!=='acc'||x.applied===x.ts||x.rejTs===x.ts)return;const D=x.ao?shareDiff(x.ao,x.o):null;
     if(D&&!D.length){if(shareApply(x,true))ch=true;return;}if(x.pend!==x.ts){x.pend=x.ts;ch=true;}});
-  if(ch){saveNow();if(S.v==='home')render();}}
+  if(ch){saveNow();if(S.v==='home')render();}setTimeout(shareAlert,600);}
 function shareApply(x,auto){const o=x.o;if(schedForeign(o,x.from)){x.st='dup';return false;}(DB.shareTagFrom=DB.shareTagFrom||{})['my:'+x.id+':']=x.from;
   const res=applySchedule(o,true,null,null,{});res.touched.forEach(id=>{const v=DB.visits[id];if(v){v.shareK=x.k;touch(v)}});x.applied=x.ts;x.st='acc';x.ao=JSON.parse(JSON.stringify(o));delete x.pend;delete x.note;saveNow();return true;}
 /* الفرق بين النسخة اللي عنده والنسخة الجديدة، في حصصه هو بس */
@@ -3605,12 +3681,37 @@ function shareBanner(){if(!acct())return '';const A=Object.values(shares()),R=A.
     R.map(y=>{const x=shareRepl(y),D=shareDiff(x.ao||x.o,y.o);return card(esc(y.fn)+' سوّى جدول جديد لـ«'+esc(y.school)+'» بدل القديم',D.length?'فيه '+cnt(D.length)+' يخصك.':'حصصك نفسها.','repl',y.k,'شوف التعديلات');}).join('');
   return out+N.map(x=>{const D=x.ao?shareDiff(x.ao,x.o):null,n=D?D.length:0;return '<div class="shcard shnote"><b>'+esc(x.fn)+' عدّل جدول «'+esc(x.school)+'»</b><span>'+(n?'فيه '+(n===1?'تعديل واحد':n===2?'تعديلين':n<11?n+' تعديلات':n+' تعديل')+' يخصك.':'فيه تعديل على حصصك.')+' ما يتغيّر شي عندك قبل ما تعتمده.</span><div class="row" style="margin-top:8px"><button class="btn primary sm" data-sh="rev" data-k="'+esc(x.k)+'">شوف التعديلات</button></div></div>';}).join('')+L.map(x=>'<div class="shcard"><b>'+esc(x.fn)+' أضافك لجدول مدرسة</b><span>'+esc(fmtDate(x.start).w+' '+fmtDate(x.start).h)+' · '+(+x.n||0)+' حصة</span>'+(x.st==='dup'?'<small>هذي المدرسة جتك من مصدر ثاني في نفس الفترة، فما أضفتها عشان ما تتكرر.</small>':'')+
     '<div class="row" style="gap:8px;margin-top:8px">'+(x.st==='dup'?'<button class="btn sm" data-sh="rej" data-k="'+esc(x.k)+'">تمام، أخفها</button>':'<button class="btn primary" data-sh="acc" data-k="'+esc(x.k)+'">'+IC.check+'استلم حصصي</button><button class="btn ghost sm" data-sh="rej" data-k="'+esc(x.k)+'">مو لي</button>')+'</div></div>').join('');}
-function shareWire(){document.querySelectorAll('[data-sh]').forEach(b=>b.onclick=async()=>{const x=shares()[b.dataset.k];if(!x)return;
+/* قائمة طلبات التوزيع: كل جدول أرسله زميل، يرجع له في أي وقت لو فاته التنبيه */
+function shareWait(x){return x.st==='new'||x.st==='dup'||!!x.gone||(x.st==='acc'&&x.pend&&x.pend===x.ts&&x.applied!==x.ts);}
+function shareBtn(){if(!acct())return '';const A=Object.values(shares());if(!A.length)return '';const n=A.filter(shareWait).length;
+  return '<button class="btn onfolio" id="shBtn" onclick="shareList()">'+IC.bell+'طلبات التوزيع'+(n?'<span class="shbadge">'+n+'</span>':'')+'</button>';}
+function shareList(){const A=Object.values(shares()).sort((a,b)=>(shareWait(b)-shareWait(a))||((b.ts||0)-(a.ts||0)));
+  const btn=(x,act,t,pri)=>'<button class="btn '+(pri?'primary':'ghost')+' sm" data-sh="'+act+'" data-k="'+esc(x.k)+'">'+t+'</button>';
+  const row=x=>{let st,b='';
+    if(x.gone){st='حذفه صاحبه، ينتظر موافقتك';b=btn(x,'gone','شوف التفاصيل',1);}
+    else if(x.st==='new'){st='ينتظر ردّك';b=btn(x,'acc',IC.check+'استلم حصصي',1)+btn(x,'rej','مو لي');}
+    else if(x.st==='dup'){st='المدرسة موجودة عندك من مصدر ثاني';b=btn(x,'rej','مو لي');}
+    else if(x.st==='acc'&&x.pend===x.ts&&x.applied!==x.ts){st='فيه تعديل ينتظر موافقتك';b=btn(x,'rev','شوف التعديلات',1);}
+    else if(x.st==='acc'){st='استلمته ✓';}
+    else if(x.st==='rej'){st='رديت عليه «مو لي»';b=btn(x,'acc','استلمه الحين');}
+    else if(x.st==='no'){st='ما وافقت عليه';}
+    else st='';
+    return '<div class="shli'+(shareWait(x)?' wait':'')+'"><b>'+esc(x.fn)+' · '+esc(x.school)+'</b><small>'+(x.start?esc(planDayLbl(x.start))+' · ':'')+(x.n||0)+' حصة لك</small><span class="shst">'+st+'</span>'+(b?'<div class="row">'+b+'</div>':'')+'</div>';};
+  modal('<div class="evband"><h3>طلبات التوزيع</h3><p>الجداول اللي أرسلها لك زملاؤك</p></div><div class="evbody shlb">'+(A.length?A.map(row).join(''):'<p class="muted">ما وصلك أي طلب للحين.</p>')+'</div><div class="evfoot"><button class="btn primary" id="slR">تحديث</button><button class="btn ghost" id="slX">إغلاق</button></div>','evm3 shlm');
+  shareWire();$('#slX').onclick=()=>{closeModal();render();};$('#slR').onclick=async()=>{$('#slR').disabled=true;try{await shareFetch(true)}catch(e){}shareList();};}
+/* تنبيه بالشاشة لما يوصله طلب جديد (مرة وحدة لكل طلب) */
+let SH_ALERTED=new Set();
+function shareAlert(){try{if(!acct()||document.getElementById('scrim')||document.getElementById('tour'))return;const L=Object.values(shares()).filter(shareWait).filter(x=>!SH_ALERTED.has(x.k+'|'+x.ts+'|'+(x.gone||'')));if(!L.length)return;
+  L.forEach(x=>SH_ALERTED.add(x.k+'|'+x.ts+'|'+(x.gone||'')));const x=L[0];
+  modal('<h3>'+IC.bell+' عندك طلب توزيع</h3><p>'+(L.length>1?'وصلك '+L.length+' طلبات، أولها من '+esc(x.fn):esc(x.fn)+' أرسل لك')+' جدول «'+esc(x.school)+'». راجعه واستلم حصصك.</p><div class="acts"><button class="btn primary" id="saGo">شوف الطلبات</button><button class="btn ghost" id="saX">بعدين</button></div>','nudge');
+  $('#saGo').onclick=shareList;$('#saX').onclick=()=>closeModal();}catch(e){}}
+function shareWire(){document.querySelectorAll('[data-sh]').forEach(b=>b.onclick=async()=>{const inL=!!document.querySelector('.shlm');await shareAct(b);if(inL&&!document.querySelector('.rvmodal'))shareList();});}
+async function shareAct(b){{const x=shares()[b.dataset.k];if(!x)return;
   if(b.dataset.sh==='rev')return shareReview(x.k);if(b.dataset.sh==='gone')return shareReview(x.k,'gone');if(b.dataset.sh==='repl')return shareReview(x.k,'repl');
   if(b.dataset.sh==='rej'){x.st='rej';saveNow();render();shareMark(x,'rej');return toast('تمام، ما تنزل عندك');}
   if(subLocked())return toast('اشتراكك منتهي، ما تقدر تستلم حصص جديدة');
   if(!shareApply(x,false)){saveNow();render();return toast('هذي المدرسة جتك من مصدر ثاني، فما أضفتها عشان ما تتكرر');}
-  render();shareMark(x,'acc');toast('نزلت حصصك من جدول «'+esc(x.school)+'» ✓');});}
+  render();shareMark(x,'acc');toast('نزلت حصصك من جدول «'+esc(x.school)+'» ✓');}}
 document.addEventListener('visibilitychange',()=>{if(DB&&!document.hidden)setTimeout(()=>shareFetch(),2500)});
 window.addEventListener('online',()=>{if(DB)setTimeout(()=>shareFetch(true),2500)});
 setInterval(()=>{if(DB&&!document.hidden)shareFetch()},5*60e3);
@@ -3660,29 +3761,42 @@ function planPhotoOn(){try{return !!acct()&&(!!(AIK&&AIK.k)||(PHOTO_ON.indexOf(a
 function planShrink(file,max){return new Promise((ok,bad)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
     const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(im,0,0,w,h);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.86).split(',')[1]);};
     im.onerror=()=>{URL.revokeObjectURL(u);bad(new Error('img'))};im.src=u;});}
-function planPhoto(){if(navigator.onLine===false)return toast('قراءة الصورة تحتاج نت');const i=document.createElement('input');i.type='file';i.accept='image/*';i.setAttribute('capture','environment');
-  i.onchange=async()=>{const f=i.files[0];if(!f)return;let b64;try{b64=await planShrink(f,1800)}catch(e){return toast('ما قدرت أفتح الصورة')}planReadAI({mt:'image/jpeg',data:b64});};filePick(i);}
+let SHOTS=[];
+function planPhoto(more){if(navigator.onLine===false)return toast('قراءة الصورة تحتاج نت');if(!more)SHOTS=[];const i=document.createElement('input');i.type='file';i.accept='image/*';i.setAttribute('capture','environment');
+  i.onchange=async()=>{const f=i.files[0];if(!f)return;let b64;try{b64=await planShrink(f,1800)}catch(e){return toast('ما قدرت أفتح الصورة')}SHOTS.push({mt:'image/jpeg',data:b64});planShotsUI();};filePick(i);}
+function planShotsUI(){const n=SHOTS.length;modal('<h3>'+IC.cam+' صوّرت '+(n===1?'صفحة وحدة':n===2?'صفحتين':n+' صفحات')+'</h3><p>لو الجدول أكثر من صفحة صوّر الباقي، وإذا خلصت اضغط «اقرأ الجدول».</p><div class="shots">'+SHOTS.map(x=>'<img src="data:image/jpeg;base64,'+x.data+'" alt="">').join('')+'</div><div class="acts"><button class="btn primary" id="shRd">اقرأ الجدول</button><button class="btn" id="shMore">'+IC.cam+'صوّر الصفحة الجاية</button><button class="btn ghost" id="shX">إلغاء</button></div>','nudge');
+  $('#shRd').onclick=()=>{const L=SHOTS.slice();SHOTS=[];planReadAI(L,F=>{if(!F.rows.length){modal('<h3>ما لقيت حصص</h3>'+(F.warn.length?'<div class="plwarn">'+F.warn.slice(0,8).map(w=>'<div>'+esc(w)+'</div>').join('')+'</div>':'')+'<div class="acts"><button class="btn primary" id="pe">رجوع</button></div>','nudge');$('#pe').onclick=planEdit;return;}planUseParsed(F);});};
+  $('#shMore').onclick=()=>planPhoto(true);$('#shX').onclick=()=>{SHOTS=[];planEdit();};}
 function planReadImage(b64){return planReadAI({mt:'image/jpeg',data:b64});}
 /* جيمناي: يرجع نفس شكل الجدول اللي يفهمه التطبيق */
+let AI_LAST='';
 async function geminiRead(src,hint){const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(AIK.m)+':generateContent';
-  const parts=src.text?[{text:hint+'\nThe timetable as spreadsheet text (rows, cells separated by |):\n'+src.text+'\nExtract the timetable.'}]:[{inlineData:{mimeType:src.mt,data:src.data}},{text:hint+'\nExtract the timetable.'}];
+  const L=Array.isArray(src)?src:[src],parts=L.map(x=>x.text?{text:'The timetable as spreadsheet text (rows, cells separated by |):\n'+x.text}:{inlineData:{mimeType:x.mt,data:x.data}}).concat([{text:hint+(L.length>1?'\nThese '+L.length+' files/pages are parts of the SAME school timetable: merge all their rows into one list (do not repeat a row that appears twice).':'')+'\nExtract the timetable.'}]);
   const body=sc=>JSON.stringify({systemInstruction:{parts:[{text:AI_SYS+(sc?'':'\nReturn one JSON object with keys: school, stage, rows (array of {day,date,hdate,period,type,subject,grade,section,teacher,nid,members,unsure}), notes.')}]},contents:[{role:'user',parts}],generationConfig:Object.assign({responseMimeType:'application/json',temperature:0},sc?{responseJsonSchema:AI_TOOL.input_schema}:{})});
-  const go=sc=>fetch(url,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':AIK.k},body:body(sc)});
-  let r;try{r=await go(true);if(r.status===400){const t=await r.text();if(/schema/i.test(t))r=await go(false);else throw 'key';}}catch(e){throw e==='key'?'key':'net'}
-  if(r.status===401||r.status===403||r.status===400)throw 'key';if(r.status===429)throw 'limit';if(!r.ok)throw 'api';
+  const go=(sc,m)=>fetch(url.replace(encodeURIComponent(AIK.m),encodeURIComponent(m||AIK.m)),{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':AIK.k},body:body(sc)});
+  /* ضغط على الخدمة (503): يعيد مرة بعد شوي، وبعدها يجرب النموذج الاحتياطي */
+  let r,sc=true;try{r=await go(true);
+    if(r.status===400){const t=await r.text();if(/schema/i.test(t)){sc=false;r=await go(false);}else if(/api.?key/i.test(t))throw 'key';else{AI_LAST='400';throw 'bad';}}
+    if(r.status===503||r.status===500){await new Promise(z=>setTimeout(z,4000));r=await go(sc);}
+    if((r.status===503||r.status===500||r.status===404)&&AIK.m!=='gemini-flash-latest')r=await go(sc,'gemini-flash-latest');
+  }catch(e){throw (e==='key'||e==='bad')?e:'net'}
+  AI_LAST=String(r.status);if(r.status===401||r.status===403)throw 'key';if(r.status===429)throw 'limit';if(r.status===503||r.status===500)throw 'busy';if(!r.ok)throw 'api';
   const j=await r.json().catch(()=>null),txt=(((((j||{}).candidates||[])[0]||{}).content||{}).parts||[]).map(p=>p.text||'').join('');
   try{return JSON.parse(txt.replace(/^\s*```(json)?/,'').replace(/```\s*$/,''))}catch(e){throw 'noread'}}
-async function planReadAI(src){const pl=PL;if(navigator.onLine===false)return toast('القراءة تحتاج نت');if(!(AIK&&AIK.k))await aiKeyFetch();
+async function planReadAI(src,done){const pl=PL;if(navigator.onLine===false)return toast('القراءة تحتاج نت');if(!(AIK&&AIK.k))await aiKeyFetch();
   if(!planPhotoOn())return modal('<h3>القراءة الذكية مو مفعّلة</h3><p>قراءة الصور وملفات PDF تحتاج تفعيل من منشئ التطبيق. تقدر الحين ترفق ملف الإكسل (النموذج) أو تضيف الحصص بيدك.</p><div class="acts"><button class="btn primary" id="pe">رجوع</button></div>','nudge'),void($('#pe').onclick=planEdit);
-  modal('<h3>لحظة، أقرأ الجدول…</h3><p>ياخذ تقريبًا من 20 إلى 60 ثانية. لا تقفل التطبيق.</p>','nudge');
+  modal('<h3>لحظة، أقرأ الجدول…</h3><p>ياخذ تقريبًا من دقيقة إلى دقيقتين. لا تقفل التطبيق.</p><p id="aiWaitMsg" class="muted" style="font-size:13px">جالس أفتح الملف…</p>','nudge');
+  const WM=['جالس أفتح الملف…','جالس أتعرف على الأيام والحصص…','جالس أراجع المواد والمعلمين…','خلّص شوي…'];
+  let wmi=0;const wmT=setInterval(()=>{const e=$('#aiWaitMsg');if(!e)return clearInterval(wmT);wmi=(wmi+1)%WM.length;e.textContent=WM[wmi];},5000);
   const H=['Context from the app: stage='+(STAGES[pl.stage]||'?'),'first visit day='+(pl.start||'?'),'team='+((pl.solo?[]:pl.team).join(' | ')||'?'),'team leader='+(pl.sup||'none'),'school type='+(STYPE[pl.stype]||'?'),'school status='+(SSTAT[pl.sstat]||'?')].join(', ')+'.';
   let data=null,err='';
   if(AIK&&AIK.k){try{data=await geminiRead(src,H)}catch(e){err=typeof e==='string'?e:'api'}}
-  else{try{if(src.text||src.mt!=='image/jpeg')throw 'type';const t=await token(false);const r=await fetch(AI_URL.replace(/\/$/,'')+'/read',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+t},body:JSON.stringify({img:src.data,mt:'image/jpeg',hint:{stage:STAGES[pl.stage],start:pl.start,team:pl.solo?[]:pl.team}})});
+  else{try{if(Array.isArray(src)){if(src.length>1||src[0].text||src[0].mt!=='image/jpeg')throw 'type';src=src[0];}if(src.text||src.mt!=='image/jpeg')throw 'type';const t=await token(false);const r=await fetch(AI_URL.replace(/\/$/,'')+'/read',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+t},body:JSON.stringify({img:src.data,mt:'image/jpeg',hint:{stage:STAGES[pl.stage],start:pl.start,team:pl.solo?[]:pl.team}})});
       const j=await r.json().catch(()=>null);if(!r.ok||!j||!j.ok)err=(j&&j.err)||('HTTP '+r.status);else data=j.data;}catch(e){err=e==='type'?'type':'net';}}
-  if(err){const M={auth:'ادخل بحسابك من جديد',notallowed:'هذي الميزة مو مفعّلة لحسابك',nokey:'ما فيه مفتاح الذكاء الاصطناعي للحين',key:'مفتاح الذكاء الاصطناعي ما اشتغل. كلّم منشئ التطبيق',limit:'وصلت حد الاستخدام، جرّب بعد شوي',big:'الملف كبير',net:'ما قدرت أوصل، تأكد من النت',api:'خدمة الذكاء الاصطناعي ما ردّت، جرّب بعد شوي',noread:'ما قدرت أقرأ الجدول، جرّب صورة أوضح',type:'هذا النوع يحتاج تفعيل القراءة الذكية'};
-    modal('<h3>ما قدرت أقرأ الجدول</h3><p>'+esc(M[err]||('خطأ: '+err))+'</p><div class="acts"><button class="btn primary" id="pe">رجوع</button></div>','nudge');$('#pe').onclick=planEdit;return;}
-  const F=planFromAI(pl,data||{});if(!F.rows.length){modal('<h3>ما لقيت حصص</h3>'+(F.warn.length?'<div class="plwarn">'+F.warn.slice(0,8).map(w=>'<div>'+esc(w)+'</div>').join('')+'</div>':'')+'<div class="acts"><button class="btn primary" id="pe">رجوع</button></div>','nudge');$('#pe').onclick=planEdit;return;}
+  clearInterval(wmT);
+  if(err){const M={auth:'ادخل بحسابك من جديد',notallowed:'هذي الميزة مو مفعّلة لحسابك',nokey:'ما فيه مفتاح الذكاء الاصطناعي للحين',key:'مفتاح الذكاء الاصطناعي ما اشتغل. كلّم منشئ التطبيق',limit:'وصلت حد الاستخدام، جرّب بعد شوي',busy:'خدمة جيمناي عليها ضغط الحين، جرّب بعد دقايق',bad:'جيمناي رفض الطلب، جرّب صورة ثانية',big:'الملف كبير',net:'ما قدرت أوصل، تأكد من النت',api:'خدمة الذكاء الاصطناعي ما ردّت، جرّب بعد شوي',noread:'ما قدرت أقرأ الجدول، جرّب صورة أوضح',type:'هذا النوع يحتاج تفعيل القراءة الذكية'};
+    modal('<h3>ما قدرت أقرأ الجدول</h3><p>'+esc(M[err]||('خطأ: '+err))+'</p>'+(AI_LAST&&AI_LAST!=='200'?'<p class="muted" style="font-size:12px">رمز: '+esc(AI_LAST)+'</p>':'')+'<div class="acts"><button class="btn primary" id="pe">رجوع</button></div>','nudge');$('#pe').onclick=planEdit;return;}
+  const F=planFromAI(pl,data||{});if(done)return done(F);if(!F.rows.length){modal('<h3>ما لقيت حصص</h3>'+(F.warn.length?'<div class="plwarn">'+F.warn.slice(0,8).map(w=>'<div>'+esc(w)+'</div>').join('')+'</div>':'')+'<div class="acts"><button class="btn primary" id="pe">رجوع</button></div>','nudge');$('#pe').onclick=planEdit;return;}
   planUseParsed(F);}
 /* أسماء المواد والصفوف المختصرة اللي تنكتب في الجداول */
 function planSubj(x,st){const t=pTrim(x),n=bare(t);if(!t)return '';
